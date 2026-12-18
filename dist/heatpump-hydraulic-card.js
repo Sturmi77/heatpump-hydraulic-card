@@ -3021,6 +3021,7 @@ const hfcBuiltin = (table, lang) => hfcTextMerge(table.en, lang === 'en' ? null 
 
 const HFC_EDITOR = {
   en: {
+    hc_pump_position: 'Circuit pump position', mixer_before: 'Before the mixer', mixer_after: 'After the mixer', hc_volume_after: 'Flow rate after the mixer (l/h or l/min)',
     preset: 'Preset', prefix: 'Prefix (empty = auto-detect)', device: 'Device (optional, restricts the preset)',
     title: 'Title', language: 'Language', power_threshold: 'Running above (W)', hc_type: 'Heat emitter',
     power_sources: 'PV / battery / grid', ps_auto: 'Energy dashboard, unless set below', ps_manual: 'Only the sensors below',
@@ -3127,7 +3128,7 @@ const HFC_EDITOR = {
     dhw_top: 'DHW tank top (°C)', dhw_middle: 'DHW tank middle (°C)', dhw_bottom: 'DHW tank bottom (°C)', dhw_target: 'DHW target (°C)', dhw_mode: 'DHW mode (state text)',
     dhw_pump_state: 'Charging pump running (on/off; default: while the tank charges)', circulation: 'Circulation pump running (on/off)', circulation_start: 'Circulation window starts', circulation_end: 'Circulation window ends', circulation_schedule: 'Circulation schedule (next change)', dhw_loss_sensor: 'DHW standby-loss measurement (°C)', buffer_top: 'Buffer top (°C)', buffer_middle: 'Buffer middle (°C)', buffer_bottom: 'Buffer bottom (°C)', buffer_mode: 'Buffer mode (state text)',
     hc_flow: 'Circuit flow temperature (°C)', hc_return: 'Circuit return temperature (°C)', hc_setpoint: 'Circuit flow target (°C)',
-    hc_mode: 'Circuit mode (state text)', hc_pump: 'Circuit pump running (on/off)', hc_volume: 'Flow rate of the heating circuit (l/h or l/min, circuit pump)', hc_curve_offset: 'Heating curve shift (K)', hc_mixer: 'Mixer position or share (%, shown as reported)', hc_mixer_opening: 'Mixer motor opening (on/off)', hc_mixer_closing: 'Mixer motor closing (on/off)', hc_pressure: 'Heating circuit pressure (bar)', brine_pressure: 'Brine circuit pressure (bar)',
+    hc_mode: 'Circuit mode (state text)', hc_pump: 'Circuit pump running (on/off)', hc_volume: 'Flow rate before the mixer (l/h or l/min)', hc_curve_offset: 'Heating curve shift (K)', hc_mixer: 'Mixer position or share (%, shown as reported)', hc_mixer_opening: 'Mixer motor opening (on/off)', hc_mixer_closing: 'Mixer motor closing (on/off)', hc_pressure: 'Heating circuit pressure (bar)', brine_pressure: 'Brine circuit pressure (bar)',
     cutout_high_pressure: 'High-pressure cut-outs (count of events, not a pressure)', cutout_low_pressure: 'Low-pressure cut-outs (count of events, not a pressure)', cutout_temperature: 'Temperature cut-outs (count of events, not a temperature)',
     room: 'Room temperature (°C)', room_target: 'Room target (°C)', heating_limit: 'Heating limit set in the controller (outdoor °C)', design_outdoor_temperature: 'Design outdoor temperature (°C)', building_start: 'Energy signature from (first day after a change)', room_humidity: 'Room humidity (%)', rooms: 'Add further room temperature', rooms_name: 'Name', rooms_temperature: 'Temperature sensor', rooms_humidity: 'Humidity sensor (optional)', dew_point: 'Dew point (°C, optional)',
     env_energy: 'Environmental energy total (kWh)', pv: 'Power from PV (W)', battery: 'Power from battery (W)', grid: 'Power from grid (W)',
@@ -3135,6 +3136,7 @@ const HFC_EDITOR = {
     pv_share_today: 'PV share today (%)', starts_today: 'Compressor starts today',
   },
   de: {
+    hc_pump_position: 'Position der Heizkreispumpe', mixer_before: 'Vor dem Mischer', mixer_after: 'Hinter dem Mischer', hc_volume_after: 'Volumenstrom hinter dem Mischer (l/h oder l/min)',
     preset: 'Voreinstellung', prefix: 'Präfix (leer = automatisch erkennen)', device: 'Gerät (optional, schränkt die Voreinstellung ein)',
     title: 'Titel', language: 'Sprache', power_threshold: 'Läuft ab (W)', hc_type: 'Wärmeabgabe',
     power_sources: 'PV / Akku / Netz', ps_auto: 'Energie-Dashboard, außer unten gesetzt', ps_manual: 'Nur die Sensoren unten',
@@ -3241,7 +3243,7 @@ const HFC_EDITOR = {
     dhw_top: 'WW-Speicher oben (°C)', dhw_middle: 'WW-Speicher Mitte (°C)', dhw_bottom: 'WW-Speicher unten (°C)', dhw_target: 'WW-Soll (°C)', dhw_mode: 'WW-Betriebsart (Statustext)',
     dhw_pump_state: 'Ladepumpe läuft (ein/aus; Standard: während der Speicher lädt)', circulation: 'Zirkulationspumpe läuft (ein/aus)', circulation_start: 'Zirkulationsfenster beginnt', circulation_end: 'Zirkulationsfenster endet', circulation_schedule: 'Zirkulations-Zeitplan (nächster Wechsel)', dhw_loss_sensor: 'Messsensor WW-Standbyverlust (°C)', buffer_top: 'Puffer oben (°C)', buffer_middle: 'Puffer Mitte (°C)', buffer_bottom: 'Puffer unten (°C)', buffer_mode: 'Puffer-Betriebsart (Statustext)',
     hc_flow: 'Heizkreis-Vorlauf (°C)', hc_return: 'Heizkreis-Rücklauf (°C)', hc_setpoint: 'Heizkreis-Vorlauf-Soll (°C)',
-    hc_mode: 'Heizkreis-Betriebsart (Statustext)', hc_pump: 'Heizkreispumpe läuft (ein/aus)', hc_volume: 'Volumenstrom Heizkreis (l/h oder l/min, Heizkreispumpe)', hc_curve_offset: 'Heizkurven-Verschiebung (K)', hc_mixer: 'Mischer-Stellung oder -Anteil (%, wird angezeigt wie gemeldet)', hc_mixer_opening: 'Mischermotor öffnet (ein/aus)', hc_mixer_closing: 'Mischermotor schließt (ein/aus)', hc_pressure: 'Heizkreis-Druck (bar)', brine_pressure: 'Solekreis-Druck (bar)',
+    hc_mode: 'Heizkreis-Betriebsart (Statustext)', hc_pump: 'Heizkreispumpe läuft (ein/aus)', hc_volume: 'Volumenstrom vor dem Mischer (l/h oder l/min)', hc_curve_offset: 'Heizkurven-Verschiebung (K)', hc_mixer: 'Mischer-Stellung oder -Anteil (%, wird angezeigt wie gemeldet)', hc_mixer_opening: 'Mischermotor öffnet (ein/aus)', hc_mixer_closing: 'Mischermotor schließt (ein/aus)', hc_pressure: 'Heizkreis-Druck (bar)', brine_pressure: 'Solekreis-Druck (bar)',
     cutout_high_pressure: 'Hochdruck-Abschaltungen (Anzahl der Ereignisse, kein Druck)', cutout_low_pressure: 'Niederdruck-Abschaltungen (Anzahl der Ereignisse, kein Druck)', cutout_temperature: 'Temperatur-Abschaltungen (Anzahl der Ereignisse, keine Temperatur)',
     room: 'Raumtemperatur (°C)', room_target: 'Raum-Soll (°C)', heating_limit: 'Heizgrenze im Regler (außen °C)', design_outdoor_temperature: 'Norm-Außentemperatur (°C)', building_start: 'Energiesignatur ab (erster Tag nach einer Änderung)', room_humidity: 'Raumluftfeuchte (%)', rooms: 'Weitere Raumtemperatur hinzufügen', rooms_name: 'Name', rooms_temperature: 'Temperatursensor', rooms_humidity: 'Feuchtesensor (optional)', dew_point: 'Taupunkt (°C, optional)',
     env_energy: 'Umweltenergie gesamt (kWh)', pv: 'Strom aus PV (W)', battery: 'Strom aus Akku (W)', grid: 'Strom aus Netz (W)',
@@ -4568,13 +4570,13 @@ const HFC_ENTITY_GROUPS = {
   sec_hp: ['mode', 'status', 'compressor', 'fan_speed', 'fan_speed_2', 'defrost', 'power', 'heat', 'flow', 'return', 'volume', 'primary_pump_state', 'system_pressure', 'source_volume', 'source_in', 'source_out', 'brine_pressure', 'outdoor', 'valve', 'heater', 'tray_heater', 'tray_temp', 'pv_boost', 'sg_ready'],
   sec_boiler: ['boiler_state', 'boiler_power', 'boiler_flow'],
   sec_storage: ['dhw_top', 'dhw_middle', 'dhw_bottom', 'dhw_target', 'dhw_mode', 'dhw_enabled', 'dhw_once', 'dhw_pump_state', 'circulation', 'circulation_start', 'circulation_end', 'circulation_schedule', 'dhw_loss_sensor', 'dhw_heater', 'dhw_heater_top', 'dhw_heater_middle', 'dhw_heater_bottom', 'buffer_top', 'buffer_middle', 'buffer_bottom', 'buffer_mode', 'buffer_heater', 'buffer_heater_top', 'buffer_heater_middle', 'buffer_heater_bottom', 'bypass_valve', 'series_buffer_top', 'series_buffer_middle', 'series_buffer_bottom', 'solar_collector', 'solar_pump'],
-  sec_hc: ['hc_flow', 'hc_return', 'hc_setpoint', 'hc_mode', 'hc_pump', 'hc_volume', 'hc_curve_offset', 'hc_mixer', 'hc_mixer_opening', 'hc_mixer_closing', 'hc_pressure', 'room', 'room_target', 'room_humidity', 'dew_point', 'program', 'heating_limit'],
+  sec_hc: ['hc_flow', 'hc_return', 'hc_setpoint', 'hc_mode', 'hc_pump', 'hc_curve_offset', 'hc_mixer', 'hc_mixer_opening', 'hc_mixer_closing', 'hc_volume', 'hc_volume_after', 'hc_pressure', 'room', 'room_target', 'room_humidity', 'dew_point', 'program', 'heating_limit'],
   // The room of circuit 1 uses room/room_target; circuits 2 to 6 use their numbered keys in the shared house overview.
-  sec_hc2: ['hc2_flow', 'hc2_return', 'hc2_setpoint', 'hc2_mode', 'hc2_pump', 'hc2_volume', 'hc2_curve_offset', 'hc2_mixer', 'hc2_mixer_opening', 'hc2_mixer_closing', 'hc2_room', 'hc2_room_target', 'hc2_room_humidity', 'hc2_dew_point', 'hc2_heating_limit'],
-  sec_hc3: ['hc3_flow', 'hc3_return', 'hc3_setpoint', 'hc3_mode', 'hc3_pump', 'hc3_volume', 'hc3_curve_offset', 'hc3_mixer', 'hc3_mixer_opening', 'hc3_mixer_closing', 'hc3_room', 'hc3_room_target', 'hc3_room_humidity', 'hc3_dew_point', 'hc3_heating_limit'],
-  sec_hc4: ['hc4_flow', 'hc4_return', 'hc4_setpoint', 'hc4_mode', 'hc4_pump', 'hc4_volume', 'hc4_curve_offset', 'hc4_mixer', 'hc4_mixer_opening', 'hc4_mixer_closing', 'hc4_room', 'hc4_room_target', 'hc4_room_humidity', 'hc4_dew_point', 'hc4_heating_limit'],
-  sec_hc5: ['hc5_flow', 'hc5_return', 'hc5_setpoint', 'hc5_mode', 'hc5_pump', 'hc5_volume', 'hc5_curve_offset', 'hc5_mixer', 'hc5_mixer_opening', 'hc5_mixer_closing', 'hc5_room', 'hc5_room_target', 'hc5_room_humidity', 'hc5_dew_point', 'hc5_heating_limit'],
-  sec_hc6: ['hc6_flow', 'hc6_return', 'hc6_setpoint', 'hc6_mode', 'hc6_pump', 'hc6_volume', 'hc6_curve_offset', 'hc6_mixer', 'hc6_mixer_opening', 'hc6_mixer_closing', 'hc6_room', 'hc6_room_target', 'hc6_room_humidity', 'hc6_dew_point', 'hc6_heating_limit'],
+  sec_hc2: ['hc2_flow', 'hc2_return', 'hc2_setpoint', 'hc2_mode', 'hc2_pump', 'hc2_curve_offset', 'hc2_mixer', 'hc2_mixer_opening', 'hc2_mixer_closing', 'hc2_volume', 'hc2_volume_after', 'hc2_room', 'hc2_room_target', 'hc2_room_humidity', 'hc2_dew_point', 'hc2_heating_limit'],
+  sec_hc3: ['hc3_flow', 'hc3_return', 'hc3_setpoint', 'hc3_mode', 'hc3_pump', 'hc3_curve_offset', 'hc3_mixer', 'hc3_mixer_opening', 'hc3_mixer_closing', 'hc3_volume', 'hc3_volume_after', 'hc3_room', 'hc3_room_target', 'hc3_room_humidity', 'hc3_dew_point', 'hc3_heating_limit'],
+  sec_hc4: ['hc4_flow', 'hc4_return', 'hc4_setpoint', 'hc4_mode', 'hc4_pump', 'hc4_curve_offset', 'hc4_mixer', 'hc4_mixer_opening', 'hc4_mixer_closing', 'hc4_volume', 'hc4_volume_after', 'hc4_room', 'hc4_room_target', 'hc4_room_humidity', 'hc4_dew_point', 'hc4_heating_limit'],
+  sec_hc5: ['hc5_flow', 'hc5_return', 'hc5_setpoint', 'hc5_mode', 'hc5_pump', 'hc5_curve_offset', 'hc5_mixer', 'hc5_mixer_opening', 'hc5_mixer_closing', 'hc5_volume', 'hc5_volume_after', 'hc5_room', 'hc5_room_target', 'hc5_room_humidity', 'hc5_dew_point', 'hc5_heating_limit'],
+  sec_hc6: ['hc6_flow', 'hc6_return', 'hc6_setpoint', 'hc6_mode', 'hc6_pump', 'hc6_curve_offset', 'hc6_mixer', 'hc6_mixer_opening', 'hc6_mixer_closing', 'hc6_volume', 'hc6_volume_after', 'hc6_room', 'hc6_room_target', 'hc6_room_humidity', 'hc6_dew_point', 'hc6_heating_limit'],
   sec_power: ['pv', 'battery', 'grid'],
   sec_details: ['hours', 'starts_total', 'aux_hours', 'aux_starts', 'energy_total', 'env_energy', 'heat_total'],
   sec_refrigerant: ['compressor_speed', 'evap_temp', 'cond_temp', 'suction_temp', 'hot_gas', 'liquid_temp', 'low_pressure', 'high_pressure', 'eev', 'superheat', 'subcooling'],
@@ -4628,7 +4630,7 @@ const HFC_KEY_KINDS = Object.fromEntries(Object.entries({
   power: ['power', 'heat', 'boiler_power', 'pv', 'battery', 'grid'],
   energy: ['energy_total', 'env_energy', 'heat_total', 'energy_today'],
   pressure: ['brine_pressure', 'hc_pressure', 'system_pressure', 'low_pressure', 'high_pressure'],
-  flowrate: ['volume', 'source_volume', 'hc_volume'],
+  flowrate: ['volume', 'source_volume', 'hc_volume', 'hc_volume_after'],
   hours: ['hours', 'aux_hours'],
   percent: ['pv_share_today', 'hc_mixer', 'room_humidity'],
   counter: ['starts_total', 'starts_today', 'aux_starts', 'cutout_high_pressure', 'cutout_low_pressure', 'cutout_temperature'],
@@ -4731,6 +4733,7 @@ const HFC_PUMP_NAMES = ['primary_pump_name', 'hc_pump_name', 'hc2_pump_name', 'h
   'dhw_pump_name', 'circulation_pump_name'];
 const HFC_DRAWING_KEYS = ['title', 'hc_type', 'hc2_type', 'hc3_type', 'hc4_type', 'hc5_type', 'hc6_type', 'hc_name', 'hc2_name', 'hc3_name', 'hc4_name',
   'hc5_name', 'hc6_name', 'unit_style', 'unit_size', 'source_spread', 'spread_unit', 'narrow_values', 'buffer_values', 'timeline', 'dhw_pump', ...HFC_PUMP_NAMES,
+  ...Array.from({ length: HFC_MAX_HC }, (_, n) => n ? `hc${n + 1}_pump_position` : 'hc_pump_position'),
   'hydraulic_separator', 'boiler_parallel', ...HFC_SWITCH_POINTS];
 // Value maps of a preset or the configuration, listed in the diagnostic report.
 const HFC_MAP_KEYS = ['valve_map', 'mode_map', 'dhw_mode_map', 'buffer_mode_map', 'hc_mode_map', 'program_map', 'sg_ready_map', 'heater_map'];
@@ -5258,7 +5261,14 @@ class HeatpumpFlowCard extends HTMLElement {
           return {
             type: 'expandable', name: 'entities', title: L[sec],
             schema: core.length && more.length ? [...withRooms(core.map(entitySchema)), {
-              type: 'expandable', name: `${sec}_more`, flatten: true, title: L.more_fields, expanded: more.some(ownSet), schema: more.map(entitySchema),
+              type: 'expandable', name: `${sec}_more`, flatten: true, title: L.more_fields, expanded: more.some(ownSet), schema: more.flatMap((key) => {
+                const schema = [entitySchema(key)];
+                const match = /^(hc(?:[2-6])?)_volume_after$/.exec(key);
+                if (match) schema.push({ name: `${match[1]}_pump_position`, selector: { select: { mode: 'dropdown', options: [
+                  { value: 'before_mixer', label: L.mixer_before }, { value: 'after_mixer', label: L.mixer_after },
+                ] } } });
+                return schema;
+              }),
             }] : withRooms(shown.map(entitySchema)),
           };
         }),
@@ -5378,6 +5388,13 @@ class HeatpumpFlowCard extends HTMLElement {
     ['hc_type', 'hc2_type', 'hc3_type', 'hc4_type', 'hc5_type', 'hc6_type'].forEach((k) => {
       if (config[k] && !HFC_EMITTERS.includes(config[k])) throw new Error(`${k} must be one of: ${HFC_EMITTERS.join(', ')}`);
     });
+    for (let n = 1; n <= HFC_MAX_HC; n++) {
+      const prefix = n === 1 ? 'hc' : `hc${n}`;
+      for (const [suffix, choices] of [['pump_position', ['before_mixer', 'after_mixer']]]) {
+        const key = `${prefix}_${suffix}`;
+        if (config[key] !== undefined && config[key] !== null && !choices.includes(config[key])) throw new Error(`${key} must be one of: ${choices.join(', ')}`);
+      }
+    }
     if (config.source_type && !HFC_SOURCES.includes(config.source_type)) {
       throw new Error('source_type must be "air", "brine", "water" or "exhaust"');
     }
@@ -7068,7 +7085,7 @@ class HeatpumpFlowCard extends HTMLElement {
   // Layout step (#395, stage 3): instead of a fixed coordinate a label can name places to go (data-alt) and the parts it must keep
   // clear of (data-avoid: ids of labels or pipes in the drawing). After the widths are fitted the card measures it at its own place
   // and then at each alternative, and keeps the first where it stays HFC_LABEL_GAP units from every visible part (and lies on no
-  // pipe). An alternative is "x anchor", several separated by ";"; one ending in "fit" shortens the label to the room up to the
+  // pipe). An alternative is "x anchor" or "x anchor y", several separated by ";"; one ending in "fit" shortens the label to the room up to the
   // nearest part instead. Without a free place the label keeps its own. The same rules as the drawing tests: schematic units,
   // text height from the font size.
   _placeLabels() {
@@ -7100,6 +7117,7 @@ class HeatpumpFlowCard extends HTMLElement {
       const m = matrix(pipe); if (!m) return [];
       const r = parseFloat(getComputedStyle(pipe).strokeWidth) / 2 || 2;
       let len = 0; try { len = pipe.getTotalLength(); } catch (err) { return []; }
+      if (!(len > 0)) return [];
       const out = [];
       for (let at = 0; at <= len; at += 4) { const { x, y } = pipe.getPointAtLength(at).matrixTransform(m); out.push({ l: x - r, r: x + r, t: y - r, b: y + r }); }
       return out;
@@ -7110,17 +7128,20 @@ class HeatpumpFlowCard extends HTMLElement {
         ? { pipe: true, parts: dots(o) } : { pipe: false, parts: [box(o)].filter(Boolean) }));
       // Labels keep the gap; a pipe may not be touched (the drawing tests: more than 1 unit of overlap with its stroke).
       const clear = (b) => obstacles.every((o) => o.parts.every((p) => !overlap(b, p, o.pipe ? 1 : -HFC_LABEL_GAP)));
-      const home = el._home || (el._home = { x: el.getAttribute('x'), anchor: el.getAttribute('text-anchor') || 'start' });
+      const home = el._home || (el._home = { x: el.getAttribute('x'), y: el.getAttribute('y'), anchor: el.getAttribute('text-anchor') || 'start' });
       const places = [home, ...el.dataset.alt.split(';').map((s) => s.trim().split(/\s+/)).filter((p) => p[0])
-        .map(([x, anchor, fit]) => ({ x, anchor: anchor || home.anchor, fit: fit === 'fit' }))];
+        .map(([x, anchor, third, fourth]) => ({ x, y: third && third !== 'fit' ? third : home.y, anchor: anchor || home.anchor, fit: third === 'fit' || fourth === 'fit' }))];
       const put = (p) => {
         el.setAttribute('x', p.x); el.setAttribute('text-anchor', p.anchor);
+        if (p.y !== null) el.setAttribute('y', p.y);
         el.querySelectorAll('tspan[x]').forEach((t) => t.setAttribute('x', p.x));
       };
       let done = false;
       for (const p of places) {
         put(p);
         let b = box(el);
+        // A label can reserve a wider budget for its alternative while keeping its first position inside a narrow slot.
+        if (p === home && b && el.dataset.homeFit && b.r - b.l > parseFloat(el.dataset.homeFit)) continue;
         if (p.fit && b && !clear(b)) {
           // The room up to the nearest part on the side the label grows to, among the parts beside it.
           const beside = obstacles.flatMap((o) => o.parts).filter((q) => Math.min(b.b, q.b) - Math.max(b.t, q.t) > -HFC_LABEL_GAP);
@@ -7283,6 +7304,7 @@ class HeatpumpFlowCard extends HTMLElement {
       hcType: this._hcType,
       hcs: this._hcCount > 1 ? this._hcTypes.slice(0, this._hcCount).join() : '',
       mixers: Array.from({ length: this._hcCount }, (_, n) => (this._hasMixer(n + 1) ? 1 : 0)).join(''),
+      ...(Array.from({ length: this._hcCount }, (_, n) => this._mixedCircuit(n + 1)).some(Boolean) ? { mixedCircuits: Array.from({ length: this._hcCount }, (_, x) => [this._pumpAfterMixer(x + 1), !!this._e[this._hk(x + 1, 'volume_after')]]) } : {}),
       src: this._sourceType,
       unit: this._unitKey(),
       boiler: ['boiler_state', 'boiler_power', 'boiler_flow'].some((k) => this._has(k)),
@@ -7374,7 +7396,7 @@ class HeatpumpFlowCard extends HTMLElement {
     const showHc = P.hc || this._hcCount > 1;
     const U = this._sourceType === 'air' ? this._unitArt() : null;
     // A unit at the buffer (#173) stands under the heat pump and needs 90 units more below the buffer.
-    const H = Math.max(560 + (showHc ? (this._hcCount - 1) * HFC_CIRCUIT_PITCH : 0), P.unitBuf ? 650 : 0);
+    const H = Math.max(560 + (showHc ? this._circuitOffset(this._hcCount) + (this._mixedCircuit(this._hcCount) ? (this._pumpAfterMixer(this._hcCount) ? 48 : 24) : 0) : 0), P.unitBuf ? 650 : 0);
     // Boiler in series on the flow pipe, or in parallel with its own block below the heat pump (#493); the geometry of the
     // parallel boiler and the separator comes from _hybridGeo.
     const inlineBoiler = P.boiler && !P.boilerParallel;
@@ -8502,7 +8524,7 @@ class HeatpumpFlowCard extends HTMLElement {
         const w = Number.isFinite(this._w('power')) ? this._energySplit()?.[key] : NaN;
         return Number.isFinite(w) ? `≈${f(w, 0, 'W')}` : '–';
       }
-      case 'hc_volume': case 'source_volume': return this._flowText(this._lh(key)) || '–';
+      case 'hc_volume': case 'hc_volume_after': case 'source_volume': return this._flowText(this._lh(key)) || '–';
       case 'energy_today': return this._st(key).attributes?.unit_of_measurement ? this._fmtState(key) : f(this._n(key), 1, 'kWh');
       case 'hc_mixer': return f(this._n(key), 0, '%');
       case 'hc_mixer_opening': return onOff(this._on(key) || parseFloat(this._s(key)) > 0);
@@ -9163,7 +9185,7 @@ class HeatpumpFlowCard extends HTMLElement {
   _risersSvg() {
     const pp = (id, d) => `<path class="pipe" id="p-${id}" d="${d}"/><path class="flow" id="f-${id}" d="${d}"/>`;
     const segs = Array.from({ length: this._hcCount - 1 }, (_, x) => {
-      const n = x + 2; const top = (n - 2) * 250; const bottom = (n - 1) * 250;
+      const n = x + 2; const top = this._circuitOffset(n - 1); const bottom = this._circuitOffset(n);
       return pp(`hc-up${n}`, `M660 ${360 + top} V${360 + bottom}`) + pp(`hc-down${n}`, `M676 ${495 + bottom} V${495 + top}`);
     });
     return `<path class="hop" d="M660 483 V507"/>${segs.join('')}`;
@@ -9172,7 +9194,7 @@ class HeatpumpFlowCard extends HTMLElement {
   _circuitSvg(n) {
     const i = this._i; const e = this._e;
     const s = n === 1 ? '' : String(n);
-    const dy = (n - 1) * HFC_CIRCUIT_PITCH;
+    const dy = this._circuitOffset(n);
     const k = (key) => this._hk(n, key);
     const entity = (key) => e[key] || (n === 1 && !this._parts.buffer && key === k('flow') ? e.flow : '');
     const de = (key) => (entity(key) ? `data-entity="${this._esc(entity(key))}"` : '');
@@ -9182,11 +9204,29 @@ class HeatpumpFlowCard extends HTMLElement {
     let { vl, rl } = em;
     if (n > 1) { vl = vl.replace('M640 ', 'M660 '); rl = rl.replace(/H640$/, 'H676'); }
     const pp = (id, d) => `<path class="pipe" id="p-${id}" d="${d}"/><path class="flow" id="f-${id}" d="${d}"/>`;
+    const mixed = this._mixedCircuit(n);
+    const afterPump = this._pumpAfterMixer(n);
+    const mixerX = afterPump ? 735 : 760;
+    const pumpX = afterPump ? 785 : 720;
+    const side = mixed;
+    let feed = '';
+    if (mixed) {
+      feed = pp(`hc-feed${s}`, `M${n > 1 ? 660 : 640} 360 H${mixerX}`) + pp(`hc-feed-rl${s}`, `M${mixerX} 495 H${n > 1 ? 676 : 640}`);
+      vl = vl.replace(/^M\d+ 360/, `M${mixerX} 360`);
+      rl = rl.replace(/H\d+$/, `H${mixerX}`);
+    }
+    const volumeLabel = (other = false) => {
+      const after = side && other;
+      const key = other ? 'volume_after' : 'volume';
+      const nearPump = after && afterPump;
+      const layout = nearPump ? ` data-home-fit="70" data-avoid="p-hc-mix${s} t-hc-now${s} hc-mix-dir${s} pump-name${s} p-hc-body${s}" data-alt="880 middle 546"` : '';
+      return `<g class="tap" ${de(k(key))}><text class="vol-label" id="t-hc-vol${other ? '-other' : ''}${s}" data-prio="room" data-rank="3" x="${nearPump ? pumpX : after ? 880 : 720}" y="${nearPump ? 394 : mixed ? 546 : e[k('curve_offset')] ? 414 : 394}" text-anchor="middle"${mixed ? ` data-fit="${after ? 200 : 76}"` : ''}${layout}></text></g>`;
+    };
     const gy = this._hcTypes[n - 1] === 'underfloor' ? [360, 480] : this._hcTypes[n - 1] === 'column' ? [365, 455] : [360, 455];
     return `<g transform="translate(0 ${dy})">
       <defs><linearGradient id="g-rad${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" id="g-rad${s}-top"/><stop offset="100%" id="g-rad${s}-bottom"/></linearGradient>
       <linearGradient id="g-hcb${s}" gradientUnits="userSpaceOnUse" x1="0" y1="${gy[0]}" x2="0" y2="${gy[1]}"><stop offset="0" id="g-hcb${s}-a"/><stop offset="0.5" id="g-hcb${s}-m"/><stop offset="1" id="g-hcb${s}-b"/></linearGradient></defs>
-      ${em.art.split('__S__').join(s)}${pp(`hc-vl${s}`, vl)}${pp(`hc-body${s}`, em.body)}${pp(`hc-rl${s}`, rl)}
+      ${em.art.split('__S__').join(s)}${feed}${pp(`hc-vl${s}`, vl)}${pp(`hc-body${s}`, em.body)}${pp(`hc-rl${s}`, rl)}
       ${this._mixerSvg(n)}
       ${e[k('curve_offset')]
     // With a heating curve shift the target and its parts stand above the pump, ending at the pump; the flow temperature goes below it.
@@ -9196,11 +9236,11 @@ class HeatpumpFlowCard extends HTMLElement {
     ? `<g class="tap" ${de(k('curve_offset'))}>${this._parts.buffer || this._hcCount > 1
       ? `<text class="pipe-label" id="t-hc${s}" x="${this._hcCount > 1 ? 688 : 648}" y="316" text-anchor="start" data-lines="2"></text>`
       : `<text class="pipe-label" id="t-hc${s}" x="736" y="334" text-anchor="end"></text>`}</g>
-      <g class="tap" ${de(k('flow'))}><text class="pipe-label" id="t-hc-now${s}" x="720" y="396" text-anchor="middle"${this._mixerSvg(n) ? ` data-avoid="p-hc-mix${s}" data-alt="753 end"` : ''}></text></g>`
+      <g class="tap" ${de(k('flow'))}><text class="pipe-label" id="t-hc-now${s}" x="720" y="396" text-anchor="middle"${afterPump ? ` data-fit="150" data-home-fit="55" data-avoid="p-hc-mix${s} p-hc-up2 p-hc-down2 t-hc-vol-other${s} pump-name${s}" data-alt="880 middle 570"` : this._mixerSvg(n) ? ` data-avoid="p-hc-mix${s}" data-alt="${mixerX - 7} end"` : ''}></text></g>`
     : `<g class="tap" ${de(k('flow'))}>${this._hcCount > 1
       ? `<text class="pipe-label" id="t-hc${s}" x="688" y="334" text-anchor="start"></text>`
       : `<text class="pipe-label" id="t-hc${s}" x="740" y="334" text-anchor="middle"></text>`}</g>`}
-      <g class="tap" ${de(k('volume'))}><text class="vol-label" id="t-hc-vol${s}" data-prio="room" data-rank="3" x="720" y="${e[k('curve_offset')] ? 414 : 394}" text-anchor="middle"></text></g>
+      ${volumeLabel()}${side && e[k('volume_after')] ? volumeLabel(true) : ''}
       ${this._config.hc_return_label ? `<g class="tap" ${de(k('return'))}><text class="vol-label" id="t-hc-rl${s}" data-prio="room" data-rank="4" x="690" y="515" text-anchor="start"></text></g>` : ''}
       ${n === 1 && this._circuitPressureKey()
     // Starts right of the storage column (and right of the risers of further circuits), so a long text such as
@@ -9209,13 +9249,14 @@ class HeatpumpFlowCard extends HTMLElement {
     // text shows the value alone even in English (data-fit-pre="optional"), and so does a narrow card, where the type is larger (#425).
     ? (() => {
       const x = this._hcCount > 1 ? 684 : 650;
-      const end = this._mixerSvg(n) ? 752 : this._hcTypes[0] === 'underfloor' ? 860 : 778;
-      return `<g class="tap pressure" id="pressure-hc" ${de(this._circuitPressureKey())}><text class="pressure-label" id="t-hc-pressure" x="${x}" y="458" text-anchor="start" data-fit="${end - x}" data-fit-pre="optional"></text></g>`;
+      const end = this._mixerSvg(n) ? mixerX - 8 : this._hcTypes[0] === 'underfloor' ? 860 : 778;
+      return `<g class="tap pressure" id="pressure-hc" ${de(this._circuitPressureKey())}><text class="pressure-label" id="t-hc-pressure" x="${x}" y="458" text-anchor="start" data-fit="${afterPump ? 100 : end - x}"${afterPump ? ` data-home-fit="${end - x - 5}" data-avoid="p-hc-mix p-hc-up2 p-hc-down2 t-hc-now" data-alt="720 middle 570"` : ''} data-fit-pre="optional"></text></g>`;
     })() : ''}
       <g class="tap" ${de(e[k('pump')] ? k('pump') : k('mode'))}>
-        ${this._circuitPump(n) ? `<circle class="pump" cx="720" cy="360" r="16"/>
-        <g class="impeller" id="impeller${s}"><path d="M720 348 L726 360 L714 360Z M720 372 L714 360 L726 360Z" class="imp"/></g>
-        ${this._pumpName(n === 1 ? 'hc_pump_name' : `hc${n}_pump_name`, 688, this._mixerSvg(n) ? 411.5 : 416, 'start', this._mixerSvg(n) ? 66 : 100)}` : ''}
+        ${this._circuitPump(n) ? `<circle class="pump" cx="${pumpX}" cy="360" r="16"/>
+        <g class="impeller" id="impeller${s}"${afterPump ? ` style="transform-origin:${pumpX}px 360px"` : ''}><path d="M${pumpX} 348 L${pumpX + 6} 360 L${pumpX - 6} 360Z M${pumpX} 372 L${pumpX - 6} 360 L${pumpX + 6} 360Z" class="imp"/></g>
+        ${afterPump ? this._pumpName(n === 1 ? 'hc_pump_name' : `hc${n}_pump_name`, 792, 416, 'end', 42, ` id="pump-name${s}"`)
+    : this._pumpName(n === 1 ? 'hc_pump_name' : `hc${n}_pump_name`, 688, this._mixerSvg(n) ? 411.5 : 416, 'start', this._mixerSvg(n) ? 66 : 100)}` : ''}
         <text class="tank-title" id="t-hc-title${s}" x="880" y="302" text-anchor="middle" data-fit="230" data-avoid="t-hc${s}" data-alt="990 end; 990 end fit">${title}</text>
         <text class="small" id="t-hc-mode${s}" x="880" y="524" text-anchor="middle"></text>
       </g>
@@ -9254,7 +9295,8 @@ class HeatpumpFlowCard extends HTMLElement {
   // own then. A circuit pump set in the card configuration stays a circuit pump.
   _sharedPump(buffer = this._parts?.buffer) {
     const own = this._config.entities?.hc_pump;
-    return !!this._preset?.shared_pump && this._hcCount === 1 && !buffer && this._has('hc_pump') && (own === undefined || own === null);
+    return !!this._preset?.shared_pump && this._hcCount === 1 && !buffer && !this._pumpAfterMixer(1)
+      && this._has('hc_pump') && (own === undefined || own === null);
   }
   // narrow_focus (#4): below 500 px the key values grow and the secondary ones move to one line under the schematic. Only CSS
   // inside the narrow container query uses it, so wider schematics look the same with and without the option.
@@ -9262,16 +9304,42 @@ class HeatpumpFlowCard extends HTMLElement {
   // Three-way mixer of circuit n (#214): drawn as soon as one of its keys is mapped. Most controllers drive a three-point motor
   // without position feedback, so opening and closing are motor pulses and hc_mixer is shown as reported, not read as a position.
   _hasMixer(n) { return ['mixer', 'mixer_opening', 'mixer_closing'].some((key) => this._has(this._hk(n, key))); }
+  _pumpAfterMixer(n) { return this._hasMixer(n) && this._config[this._hk(n, 'pump_position')] === 'after_mixer'; }
+  _mixedCircuit(n) { return this._hasMixer(n) && (this._pumpAfterMixer(n) || !!this._e[this._hk(n, 'volume_after')]); }
+  _circuitOffset(n) {
+    return (n - 1) * HFC_CIRCUIT_PITCH + Array.from({ length: n - 1 }, (_, x) => this._mixedCircuit(x + 1) ? (this._pumpAfterMixer(x + 1) ? 48 : 24) : 0).reduce((a, b) => a + b, 0);
+  }
+
+  // Animation inputs only: never used as displayed measurements or for heat/energy calculations. Missing is not zero.
+  _mixerFlows(n, supplyBlocked) {
+    if (!this._hasMixer(n)) return null;
+    const read = (key) => this._lh(this._hk(n, key));
+    let before = read('volume');
+    let after = read('volume_after');
+    const raw = Number(String(this._s(this._hk(n, 'mixer')) ?? '').trim() || NaN);
+    const share = Number.isFinite(raw) && raw >= 0 && raw <= 100 ? raw / 100 : NaN;
+    // At and near a closed valve the inverse estimate is unbounded. Keep a neutral speed instead of dividing by zero.
+    if (supplyBlocked) before = 0;
+    else {
+      if (!Number.isFinite(before) && Number.isFinite(after) && Number.isFinite(share)) before = after * share;
+      if (!Number.isFinite(after) && Number.isFinite(before) && share >= 0.01) after = before / share;
+    }
+    const recirculation = Number.isFinite(before) && Number.isFinite(after) && after >= before ? after - before : NaN;
+    return { before, after, recirculation, share };
+  }
   _mixerSvg(n) {
     if (!this._hasMixer(n)) return '';
     const s = n === 1 ? '' : String(n);
     const k = (key) => this._hk(n, key);
     const key = ['mixer', 'mixer_opening', 'mixer_closing'].map(k).find((x) => this._has(x));
+    const dx = this._pumpAfterMixer(n) ? -25 : 0;
+    const x = 760 + dx;
     // Bypass from the circuit return up into the bottom port of the valve, which sits on the flow between pump and emitter.
-    return `<path class="pipe mix-bypass" id="p-hc-mix${s}" d="M760 495 V374"/>
+    return `<path class="pipe mix-bypass" id="p-hc-mix${s}" d="M${x} 495 V374"/>
+      ${this._mixedCircuit(n) ? `<path class="flow" id="f-hc-mix${s}" d="M${x} 495 V374"/>` : ''}
       <g class="tap mixer" id="mixer${s}" data-entity="${this._esc(this._e[key])}">
-        <path class="valve mix-body" d="M748 352 L760 360 L748 368 Z M772 352 L760 360 L772 368 Z M752 374 L760 360 L768 374 Z"/>
-        <text class="mix-label" id="t-hc-mix${s}" x="752" y="432" text-anchor="end"></text>
+        <path class="valve mix-body" d="M${x - 12} 352 L${x} 360 L${x - 12} 368 Z M${x + 12} 352 L${x} 360 L${x + 12} 368 Z M${x - 8} 374 L${x} 360 L${x + 8} 374 Z"/>
+        <text class="mix-label" id="t-hc-mix${s}" x="${x - 8}" y="432" text-anchor="end"></text>
         <path class="mix-dir" id="hc-mix-dir${s}" d=""/>
       </g>`;
   }
@@ -9292,7 +9360,9 @@ class HeatpumpFlowCard extends HTMLElement {
     // The arrow stands right of the bypass: up while the motor opens, down while it closes, nothing at rest.
     const dir = this._$(`hc-mix-dir${s}`);
     if (dir) {
-      dir.setAttribute('d', opening ? 'M771 434 V420 M765 426 L771 420 L777 426' : closing ? 'M771 420 V434 M765 428 L771 434 L777 428' : '');
+      const x = (this._pumpAfterMixer(n) ? 735 : 760) + 11;
+      dir.setAttribute('d', opening ? `M${x} 434 V420 M${x - 6} 426 L${x} 420 L${x + 6} 426`
+        : closing ? `M${x} 420 V434 M${x - 6} 428 L${x} 434 L${x + 6} 428` : '');
       dir.classList.toggle('on', opening || closing);
     }
     const group = this._$(`mixer${s}`);
@@ -9315,7 +9385,7 @@ class HeatpumpFlowCard extends HTMLElement {
   }
   // The house lists one row per circuit and per further room; it reaches down to y 262 instead of 240.
   _houseRows() { return this._hcCount > 1 || this._rooms().length > 0; }
-  _circuitPump(n) { return !(n === 1 && this._hcCount === 1 && this._primaryPump() && !this._parts.buffer && (!this._e.hc_pump || this._sharedPump())); }
+  _circuitPump(n) { return this._pumpAfterMixer(n) || !(n === 1 && this._hcCount === 1 && this._primaryPump() && !this._parts.buffer && (!this._e.hc_pump || this._sharedPump())); }
 
   // Drawing of the outdoor unit inside the heat pump block (air source only; brine and water keep the loop symbol).
   // Manufacturer-inspired, logo-free outdoor units. `auto` takes the style of the preset.
@@ -11306,23 +11376,27 @@ class HeatpumpFlowCard extends HTMLElement {
     // Without a bypass valve (series_bypass: false) the circuits keep running in defrost.
     const bypass = !!P.series && !this._noBypass() && (this._has('bypass_valve') ? this._on('bypass_valve') : defrost);
 
-    // Circuits: own pump, else own mode, else they run whenever the heating side flows; a bypassed series buffer stops them all.
+    const shared = !P.buffer && !P.separator;
+    const heatClosed = flowDhw || (!!P.dhw && valveDhw);
+    const supplyBlocked = bypass || ((shared || P.separator) && heatClosed);
+    // Circuits follow their own pump or mode when available, otherwise the heating side.
     const showHc = P.hc || this._hcCount > 1;
     const demand = showHc ? Array.from({ length: this._hcCount }, (_, x) => {
       const k = (key) => this._hk(x + 1, key);
       const mode = this._norm(this._maps.hc, this._s(k('mode')));
       // A shared pump is the primary pump, not the circuit's: the circuit then follows its mode or the heating side.
       const pump = this._has(k('pump')) && !(x === 0 && sharedPump);
-      return { mode, own: pump ? this._pumpOn(k('pump')) : (this._has(k('mode')) ? ['heating', 'cooling'].includes(mode) : null) };
+      const mix = this._mixerFlows(x + 1, supplyBlocked);
+      return { mode, mix, own: pump ? this._pumpOn(k('pump')) : (this._has(k('mode')) ? ['heating', 'cooling'].includes(mode) : null) };
     }) : [];
     // Without a parallel buffer the circuits and the heat pump are one water loop (#124). A running circuit pump moves the water
     // through the heat pump as well, unless the diverter valve stands on hot water and closes the heating side (also after a
     // charge, while the compressor is off). When the heat pump or its primary pump moves the water and no circuit pump runs, it
     // passes the circuits with their pumps standing still.
-    // A hydraulic separator decouples the consumers from the generators, as a parallel buffer does (#493).
-    const shared = !P.buffer && !P.separator;
-    const heatClosed = flowDhw || (!!P.dhw && valveDhw);
-    const pumped = shared && !heatClosed && !bypass && demand.some((c) => c.own === true);
+    const pumped = shared && !supplyBlocked && demand.some(({ own, mix }) => {
+      if (!mix) return own === true;
+      return Number.isFinite(mix.before) ? mix.before > 0 : own === true && mix.share !== 0;
+    });
     const heatLoop = flowHeat || pumped;
     const passive = shared && !demand.some((c) => c.own !== false);
 
@@ -11356,23 +11430,36 @@ class HeatpumpFlowCard extends HTMLElement {
     // Per circuit: `pump` turns the impeller, `on` moves the water through it (the two differ only in the shared loop).
     // A unit at the buffer heats it on its own pipes (#173); circuits without a pump or mode of their own run with it too.
     if (bufUnit) { pipes['ub-vl'] = bufferUnit; pipes['ub-rl'] = bufferUnit; }
-    const circuits = demand.map(({ mode, own }, x) => {
+    const circuits = demand.map(({ mode, own, mix }, x) => {
       const n = x + 1; const s = n === 1 ? '' : String(n);
-      const pump = !bypass && (own ?? (heatLoop || bufferUnit));
-      // Behind a separator the diverter valve still closes the heating side while it stands on hot water.
-      const on = !shared ? pump && !(P.separator && heatClosed) : !bypass && heatLoop && (own !== false || passive);
+      const afterPump = this._pumpAfterMixer(n);
+      const pump = (!bypass || (!!mix && afterPump)) && (own ?? (heatLoop || bufferUnit));
+      let on = !shared ? pump && !(P.separator && heatClosed) : !bypass && heatLoop && (own !== false || passive);
+      let feedOn = on;
+      if (mix) {
+        // A downstream circulator can recirculate while the supply is closed. Its impeller follows the pump state.
+        if (Number.isFinite(mix.after)) on = mix.after > 0;
+        else if (afterPump) on = pump && (!supplyBlocked || mix.share !== 1);
+        else if (mix.share === 0 || supplyBlocked) on = false;
+        feedOn = !supplyBlocked && (Number.isFinite(mix.before) ? mix.before > 0 : mix.share !== 0 && on);
+        pipes[`hc-mix${s}`] = on && (Number.isFinite(mix.recirculation) ? mix.recirculation > 0 : mix.share !== 1);
+      }
+      if (this._mixedCircuit(n)) {
+        pipes[`hc-feed${s}`] = feedOn; pipes[`hc-feed-rl${s}`] = feedOn;
+        if (!mix) pipes[`hc-mix${s}`] = on;
+      }
       [`hc-vl${s}`, `hc-body${s}`, `hc-rl${s}`].forEach((id) => { pipes[id] = on; });
-      return { n, mode, on, pump };
+      return { n, mode, on, pump, feedOn, mix };
     });
     // Behind a separator the consumer side flows while a circuit draws from it (#493).
     if (P.separator && circuits.length) {
-      const sec = circuits.some((c) => c.on);
+      const sec = circuits.some((c) => c.feedOn);
       Object.assign(pipes, { vl: flowDhw || sec, 'rl-sec': flowDhw || sec, 'vl-buf': sec, 'rl-buf': sec, 'byp-vl': sec, 'byp-rl': sec });
     }
     // Riser segment n feeds circuit n and every circuit below it, so it flows when any of them flows (#302).
-    circuits.slice(1).forEach(({ n }) => { pipes[`hc-up${n}`] = pipes[`hc-down${n}`] = circuits.slice(n - 1).some((c) => c.on); });
+    circuits.slice(1).forEach(({ n }) => { pipes[`hc-up${n}`] = pipes[`hc-down${n}`] = circuits.slice(n - 1).some((c) => c.feedOn); });
     // With several circuits the first metres of flow and return feed all of them: they flow when any circuit flows.
-    if (circuits.length > 1) { const trunk = circuits.some((c) => c.on); pipes['hc-trunk-vl'] = trunk; pipes['hc-trunk-rl'] = trunk; }
+    if (circuits.length > 1) { const trunk = circuits.some((c) => c.feedOn); pipes['hc-trunk-vl'] = trunk; pipes['hc-trunk-rl'] = trunk; }
     // Ground and water sources: the source loop runs with the compressor.
     if (this._sourceType !== 'air') ['src', 'src-in', 'src-out'].forEach((id) => { pipes[id] = running; });
     // Condenser in the storage: the refrigerant circulates with the compressor.
@@ -11470,17 +11557,22 @@ class HeatpumpFlowCard extends HTMLElement {
     const hcVol = (n) => { const v = this._lh(this._hk(n, 'volume')); return Number.isFinite(v) && v > 0 ? v : NaN; };
     const ownLoop = !!this._parts.buffer || !!this._parts.separator;
     const groupDur = (list) => {
-      const flowing = list.filter((c) => c.on);
-      const vols = flowing.map((c) => hcVol(c.n));
+      const flowing = list.filter((c) => c.feedOn);
+      const vols = flowing.map((c) => c.mix ? c.mix.before : hcVol(c.n));
       if (flowing.length && vols.every(Number.isFinite)) return byFlow(vols.reduce((a, v) => a + v, 0));
-      return ownLoop ? 2 : dur;
+      return ownLoop || list.some((c) => c.mix) ? 2 : dur;
     };
     const paths = {};
     const hcs = F.circuits || [];
     hcs.forEach((c) => {
       const s = c.n === 1 ? '' : String(c.n);
-      const d = groupDur([{ ...c, on: true }]) / speed;
+      const mixedDur = (v) => (Number.isFinite(v) && v > 0 ? byFlow(v) : 2) / speed;
+      const d = c.mix ? mixedDur(c.mix.after) : groupDur([{ ...c, feedOn: true }]) / speed;
       [`hc-vl${s}`, `hc-body${s}`, `hc-rl${s}`].forEach((id) => { paths[`f-${id}`] = d; });
+      if (this._mixedCircuit(c.n)) {
+        paths[`f-hc-feed${s}`] = paths[`f-hc-feed-rl${s}`] = c.mix ? mixedDur(c.mix.before) : d;
+        paths[`f-hc-mix${s}`] = c.mix ? mixedDur(c.mix.recirculation) : d;
+      }
     });
     hcs.slice(1).forEach(({ n }) => { paths[`f-hc-up${n}`] = paths[`f-hc-down${n}`] = groupDur(hcs.slice(n - 1)) / speed; });
     if (hcs.length > 1) paths['f-hc-trunk-vl'] = paths['f-hc-trunk-rl'] = groupDur(hcs) / speed;
@@ -11573,11 +11665,21 @@ class HeatpumpFlowCard extends HTMLElement {
       // The shared trunk carries the water before it splits. An explicitly drawn, unmeasured buffer decouples the circuits, so
       // heat-pump temperatures are not copied to its circuit side; own circuit sensors still colour that side below.
       const measuredBuffer = !P.configuredBuffer || ['buffer_top', 'buffer_middle', 'buffer_bottom'].some((k) => this._has(k));
+      // A direct circuit samples the shared supply without a mixer. Use the first available one when the buffer has no top reading.
+      // The heat pump's own temperature is not a measurement of the secondary side of a parallel buffer.
+      const directFlow = F.circuits.map(({ n }) => {
+        const mixerMapped = ['mixer', 'mixer_opening', 'mixer_closing'].some((key) => this._e[this._hk(n, key)]);
+        return mixerMapped ? NaN : this._n(this._hk(n, 'flow'));
+      });
+      const splitCircuits = F.circuits.some(({ n }) => this._mixedCircuit(n) ||
+        (['mixer', 'mixer_opening', 'mixer_closing'].some((key) => this._e[this._hk(n, key)]) &&
+          (this._config[this._hk(n, 'pump_position')] === 'after_mixer' || this._e[this._hk(n, 'volume_after')])));
+      const sharedFlow = P.buffer && splitCircuits ? pick(this._n('buffer_top'), ...directFlow) : measuredBuffer ? pick(this._n('buffer_top'), tCommonFlow) : NaN;
       // Without a buffer the circuits carry the heat pump's water: while it defrosts, the trunk and a circuit without a mixer keep the
       // colour of the flow instead of jumping back to the temperature of their sensor (#524). A buffer or a mixer can still deliver
       // warmer water, so they keep their own colour.
       const thawing = defrost && !P.buffer;
-      stroke('hc-trunk-vl', thawing ? cFlow : this._vlColor(measuredBuffer ? pick(this._n('buffer_top'), tCommonFlow) : NaN)); stroke('hc-trunk-rl', this._rlColor(measuredBuffer ? pick(this._n('buffer_bottom'), tRet) : NaN));
+      stroke('hc-trunk-vl', thawing ? cFlow : this._vlColor(sharedFlow)); stroke('hc-trunk-rl', this._rlColor(measuredBuffer ? pick(this._n('buffer_bottom'), tRet) : NaN));
       for (const { n, mode: cMode, on: hcOn, pump: hcPump } of F.circuits) {
         const k = (key) => this._hk(n, key);
         const s = n === 1 ? '' : String(n);
@@ -11586,8 +11688,14 @@ class HeatpumpFlowCard extends HTMLElement {
         const tHcR = pick(this._n(k('return')), ...(measuredBuffer ? [this._n('buffer_bottom'), tRet] : []));
         const cHc = cMode === 'cooling' ? hfcVar('defrost') : thawing && !this._hasMixer(n) ? cFlow : this._vlColor(tHc);
         stroke(`hc-vl${s}`, cHc); stroke(`hc-body${s}`, cHc); stroke(`hc-rl${s}`, this._rlColor(tHcR));
-        if (n > 1) { stroke(`hc-up${s}`, cHc); stroke(`hc-down${s}`, this._rlColor(tHcR)); }
-        if (this._hasMixer(n)) this._updateMixer(n, hcOn, this._rlColor(tHcR));
+        const split = this._mixedCircuit(n);
+        const cFeed = thawing ? cFlow : P.buffer ? this._vlColor(sharedFlow) : split ? this._vlColor(tCommonFlow) : cHc;
+        if (n > 1) { stroke(`hc-up${s}`, splitCircuits ? cFeed : cHc); stroke(`hc-down${s}`, this._rlColor(tHcR)); }
+        if (split) {
+          stroke(`hc-feed${s}`, cFeed);
+          stroke(`hc-feed-rl${s}`, this._rlColor(tHcR));
+        }
+        if (this._hasMixer(n)) this._updateMixer(n, split ? F.pipes[`hc-mix${s}`] : hcOn, this._rlColor(tHcR));
         const rt = this._$(`g-rad${s}-top`); const rb = this._$(`g-rad${s}-bottom`);
         if (rt) { rt.setAttribute('stop-color', hcOn ? cHc : 'var(--disabled-text-color, #9e9e9e)'); rb.setAttribute('stop-color', hcOn ? this._rlColor(tHcR) : 'var(--disabled-text-color, #9e9e9e)'); }
         // The heating surface fades from the flow colour to the return colour; one colour when the temperatures do not differ.
@@ -11616,6 +11724,8 @@ class HeatpumpFlowCard extends HTMLElement {
         const minimumDewMargin = configuredDewMargin === undefined || configuredDewMargin === null || configuredDewMargin === '' ? 2 : +configuredDewMargin;
         const dewWarning = dewKnown && dewMargin < minimumDewMargin;
         this._txt(`t-hc-vol${s}`, this._has(k('volume')) && Number.isFinite(hcVol) ? this._flowText(hcVol) : '');
+        const otherVol = this._lh(k('volume_after'));
+        this._txt(`t-hc-vol-other${s}`, this._has(k('volume_after')) && Number.isFinite(otherVol) ? this._flowText(otherVol) : '');
         if (this._$(`t-hc-now${s}`)) {
           // Heating curve shift: "Target 36 °C (curve 34 °C + 2 K shift)" above the pump, the flow temperature below it.
           // Only the circuit's own flow sensor: the heat pump's flow already stands at the VL label.
@@ -12864,6 +12974,10 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     // The price stands with the building and costs, whichever tiles are chosen.
     this._priceShown = true;
     { const p = this._config.price; data.price_fixed = typeof p === 'number' ? p : undefined; data.price_entity = typeof p === 'string' ? p : undefined; }
+    for (let n = 1; n <= hfcHcCount(this._config); n++) {
+      const prefix = n === 1 ? 'hc' : `hc${n}`;
+      data.entities[`${prefix}_pump_position`] = this._config[`${prefix}_pump_position`] || 'before_mixer';
+    }
     this._form.data = data;
   }
 
@@ -12938,6 +13052,13 @@ class HeatpumpFlowCardEditor extends HTMLElement {
     if (!value.flow_rate_unit || value.flow_rate_unit === 'l/h') delete config.flow_rate_unit;
     if (!value.spread_unit || value.spread_unit === 'K') delete config.spread_unit;
     if (value.hc_flow_label !== false) delete config.hc_flow_label;
+    for (let n = 1; n <= HFC_MAX_HC; n++) {
+      const prefix = n === 1 ? 'hc' : `hc${n}`;
+      const position = next[`${prefix}_pump_position`];
+      if (position === 'after_mixer') config[`${prefix}_pump_position`] = position;
+      else if (position === 'before_mixer') delete config[`${prefix}_pump_position`];
+      delete ents[`${prefix}_pump_position`];
+    }
     // Storage defaults stay out of the configuration. An option that does not go with the chosen storage is cleared, because the
     // editor hides its field and the card would reject the combination.
     const found = this._storedDefaults || {};

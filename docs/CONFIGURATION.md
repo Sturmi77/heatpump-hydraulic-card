@@ -215,6 +215,30 @@ entities:
   hc2_room_target: sensor.attic_target   # optional
 ```
 
+## Mixed heating circuits
+
+The circuit pump and the volume flow meter can be on different sides of a three-way mixer. The options apply to a circuit with a mixer entity and are also available in the visual editor. Use the prefix `hc2_` through `hc6_` for the other circuits.
+
+| Option | Meaning |
+|---|---|
+| `hc_pump_position` | `before_mixer` (default) or `after_mixer`. The pump still uses the optional `hc_pump` entity for its state. |
+| `entities.hc_volume` | Flow sensor before the mixer. Existing configurations retain this entity. |
+| `entities.hc_volume_after` | Optional flow sensor after the mixer. |
+
+When the pump is after the mixer or a downstream flow sensor is configured, the drawing separates the supply, mixed circuit and return bypass, and animates each separately. Otherwise the existing drawing and label positions stay in place. Two measured flows take precedence. With one measured flow and a usable `hc_mixer` reading, the animation treats the percentage as the approximate share of supply water in the mixed flow, with 100% meaning the supply is fully open. Actual flow depends on the valve and the installation. For example, a measured 400 l/h in the mixed circuit at 50% animates the supply and bypass at an estimated 200 l/h each. The card displays 400 l/h. It displays flow numbers only where there is a measured value. Existing configurations with a mixer and flow meter also use this estimate for the circuit animation.
+
+Missing readings, position outside 0–100%, and opening or closing pulses cannot establish a mixing share. The animation uses a neutral speed where flow is expected but cannot be estimated. A supply reading cannot estimate the mixed flow below 1% opening. With the inlet closed, a running pump after the mixer can still circulate water through the mixed circuit.
+
+With the separate mixed-circuit drawing, the shared flow from a parallel buffer takes its colour from the buffer top temperature. If that reading is unavailable, the first unmixed heating circuit with a valid flow temperature supplies the colour. Without either reading it keeps the unknown colour. Each mixed circuit uses its own flow temperature after its mixer.
+
+```yaml
+hc2_pump_position: after_mixer
+entities:
+  hc2_pump: binary_sensor.floor_pump
+  hc2_volume_after: sensor.floor_flow_rate
+  hc2_mixer: sensor.floor_mixer_position
+```
+
 ### Further rooms
 
 `rooms` adds temperature rows to the house that belong to no circuit, for example one sensor per floor under a single circuit (#392). The circuit rows stay as they are, with their target and comfort dot; with `rooms` the house switches to rows, as with two circuits, and each further room is one row below them.

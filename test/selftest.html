@@ -8132,6 +8132,195 @@
     card.remove();
   }
 
+
+  // Mixed circuit: pump placement, flow animation and shared supply colours.
+  {
+    const setup = setups.find((s) => s.name === 'Mixed underfloor circuit');
+    const make = async (extra = {}, readings = {}, entities = {}) => {
+      const config = { ...setup.config, ...extra, entities: { ...setup.config.entities, ...entities } };
+      const card = mount(config, hassOf(toStates({ ...setup.states('heat'), ...readings })));
+      await wait(10); return card;
+    };
+    const q = (card, id) => card.shadowRoot.getElementById(id);
+    const dur = (card, id) => card._speedDurs.paths[`f-${id}`];
+    const near = (a, b) => Math.abs(a - b) < 0.001;
+    let card = await make();
+    let model = card._flowModel(); let mixed = model.circuits[1];
+    check(ok(card) && near(mixed.mix.before, 195.51) && near(mixed.mix.after, 399) && near(mixed.mix.recirculation, 203.49),
+      'mixed circuit: 399 l/h behind the mixer, 49% estimates 195.51 l/h supply and 203.49 l/h recirculation');
+    check(near(dur(card, 'hc-body2'), 1000 / 399) && near(dur(card, 'hc-feed2'), 1000 / 195.51)
+      && near(dur(card, 'hc-mix2'), 1000 / 203.49) && near(dur(card, 'hc-up2'), 1000 / 195.51),
+      'mixed circuit: emitter, supply, bypass and riser each use their own flow');
+    check(near(dur(card, 'hc-trunk-vl'), 1000 / (788 + 195.51)) && near(card._speedDurs.flow, 1000 / 930),
+      'mixed circuit: trunk sums primary-side circuit flows; heat pump loop keeps its own meter');
+    check(q(card, 't-hc-vol-other2').textContent.includes('399') && !q(card, 't-hc-vol2').textContent
+      && !q(card, 'svg').textContent.includes('195.51'), 'mixed circuit: estimates never become displayed flow values');
+    check(q(card, 'impeller2').previousElementSibling.getAttribute('cx') === '785' && q(card, 'impeller').previousElementSibling.getAttribute('cx') === '720',
+      'mixed circuit: only the selected circuit pump moves behind its mixer');
+    check(q(card, 't-hc-vol-other2').getAttribute('x') === '785' && q(card, 't-hc-vol-other2').getAttribute('y') === '394'
+      && q(card, 'p-hc-mix2').getAttribute('d') === 'M735 495 V374' && !drawingCollisions(q(card, 'svg')).length,
+      'mixed circuit: downstream reading is on the downstream side and labels do not collide');
+    const reading = q(card, 't-hc-vol-other2');
+    const blocker = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    blocker.id = 'test-mixed-obstacle'; blocker.setAttribute('x', '785'); blocker.setAttribute('y', '394');
+    blocker.setAttribute('text-anchor', 'middle'); blocker.textContent = 'obstacle';
+    reading.parentNode.parentNode.append(blocker);
+    reading.dataset.avoid += ' test-mixed-obstacle';
+    card._placeLabels();
+    check(reading.getAttribute('x') === '880' && reading.getAttribute('y') === '546',
+      'mixed circuit: the flow reading moves below the circuit when its preferred slot is occupied');
+    blocker.remove(); card._placeLabels();
+    check(reading.getAttribute('x') === '785' && reading.getAttribute('y') === '394',
+      'mixed circuit: the flow reading returns below the pump when its slot is clear');
+    card.remove();
+
+    card = await make({ hc2_pump_position: 'before_mixer' }, {
+      'sensor.mc_floor_volume': ['500', 'l/h'], 'sensor.mc_mixer': ['50', '%'],
+    }, { hc2_volume: 'sensor.mc_floor_volume', hc2_volume_after: null });
+    check(near(card._flowModel().circuits[1].mix.after, 1000) && near(dur(card, 'hc-body2'), 1),
+      'mixed circuit: upstream measurement can estimate the downstream animation');
+    check(!q(card, 'p-hc-feed2') && q(card, 't-hc-vol2').getAttribute('x') === '720'
+      && q(card, 't-hc-vol2').getAttribute('y') === '394' && q(card, 't-hc-vol2').textContent.includes('500')
+      && card._circuitOffset(2) === HFC_CIRCUIT_PITCH,
+      'mixed circuit: existing configuration keeps its original pipe, label and circuit spacing');
+    card.remove();
+    card = await make({ hc2_pump_position: 'before_mixer' }, {}, { hc2_volume_after: 'sensor.missing_flow' });
+    check(card._mixedCircuit(2) && !!q(card, 'p-hc-feed2') && q(card, 'impeller2').previousElementSibling.getAttribute('cx') === '720',
+      'mixed circuit: a configured downstream meter enables the split even if its entity is missing');
+    card.remove();
+
+    for (const [value, unit] of [['6.65', 'l/min'], ['0.399', 'm³/h'], ['399', 'L/h']]) {
+      card = await make({}, { 'sensor.mc_floor_volume': [value, unit], 'sensor.second_meter': ['250', 'l/h'] }, { hc2_volume: 'sensor.second_meter' });
+      mixed = card._flowModel().circuits[1];
+      check(near(mixed.mix.after, 399) && mixed.mix.before === 250 && near(mixed.mix.recirculation, 149),
+        `mixed circuit: two measurements override the percentage, with ${unit} conversion`);
+      check(q(card, 't-hc-vol2').textContent.includes('250') && q(card, 't-hc-vol2').getAttribute('x') === '720',
+        'mixed circuit: optional opposite-side measurement is displayed on its own side');
+      card.remove();
+    }
+    for (const position of ['0', '100', 'unknown', 'unavailable', '-1', '101']) {
+      card = await make({}, { 'sensor.mc_mixer': [position, '%'] });
+      model = card._flowModel();
+      check(model.pipes['hc-body2'] && near(dur(card, 'hc-body2'), 1000 / 399), `mixed circuit: measured downstream flow survives mixer ${position}`);
+      if (position === '0') check(!model.pipes['hc-feed2'] && model.pipes['hc-mix2'] && !model.pipes['hc-up2'],
+        'mixed circuit: closed hot inlet leaves measured recirculation running but stops its supply and riser');
+      else if (position === '100') check(model.pipes['hc-feed2'] && !model.pipes['hc-mix2'], 'mixed circuit: fully open estimate stops recirculation');
+      else check(near(dur(card, 'hc-feed2'), 2), `mixed circuit: ${position} mixer has neutral unknown-side speed`);
+      card.remove();
+    }
+    for (const position of ['0', '0.1', 'unknown']) {
+      card = await make({}, { 'sensor.mc_mixer': [position, '%'], 'sensor.mc_floor_volume': ['0', 'l/h'] }, { hc2_volume: 'sensor.mc_floor_volume', hc2_volume_after: null });
+      model = card._flowModel();
+      check(model.circuits[1].pump && model.pipes['hc-body2'] && near(dur(card, 'hc-body2'), 2),
+        `mixed circuit: upstream-only ${position}% does not divide by zero or stop a downstream circulator`);
+      card.remove();
+    }
+    card = await make({ hc2_pump_position: 'before_mixer' }, {
+      'sensor.mc_mixer': ['0', '%'], 'sensor.mc_floor_volume': ['0', 'l/h'],
+    }, { hc2_volume: 'sensor.mc_floor_volume', hc2_volume_after: null });
+    check(!card._flowModel().pipes['hc-body2'], 'mixed circuit: closed inlet with no downstream pump or measurement has no inferred circulation');
+    card.remove();
+    card = await make({}, { 'sensor.mc_floor_volume': ['0', 'l/h'] });
+    check(!card._flowModel().pipes['hc-body2'] && card._flowModel().circuits[1].pump && q(card, 't-hc-vol-other2').textContent.includes('0'),
+      'mixed circuit: measured zero stops water animation without overriding the pump state');
+    card.remove();
+    card = await make({}, { 'binary_sensor.mc_floor_pump': 'off' });
+    check(card._flowModel().pipes['hc-body2'] && !card._flowModel().circuits[1].pump,
+      'mixed circuit: measured passive flow does not turn a reported stopped pump');
+    card.remove();
+    card = await make({ buffer: false }, { 'binary_sensor.mc_valve': 'on', 'sensor.mc_mode': 'dhw' }, { buffer_top: null });
+    model = card._flowModel();
+    check(model.pipes['vl-dhw'] && !model.pipes['hc-feed2'] && model.pipes['hc-mix2']
+      && near(dur(card, 'hc-mix2'), 1000 / 399), 'mixed circuit: DHW closes the direct heating supply while the mixed loop can recirculate');
+    card.remove();
+    card = await make({ buffer: false, hydraulic_separator: true }, {
+      'sensor.mc_mixer': ['0', '%'], 'binary_sensor.mc_radiator_pump': 'off',
+      'sensor.mc_radiator_volume': ['0', 'l/h'], 'sensor.mc_mode': 'idle',
+    }, { buffer_top: null });
+    model = card._flowModel();
+    check(model.pipes['hc-body2'] && model.pipes['hc-mix2'] && !model.pipes['hc-feed2'] && !model.pipes['rl-sec'],
+      'mixed circuit and separator: recirculation alone does not move water through the separator');
+    card.remove();
+    card = await make({ buffer: false, hydraulic_separator: true }, {
+      'binary_sensor.mc_valve': 'on', 'sensor.mc_mode': 'dhw', 'binary_sensor.mc_radiator_pump': 'off',
+    }, { buffer_top: null });
+    model = card._flowModel();
+    check(model.pipes['vl-dhw'] && !model.pipes['hc-feed2'] && model.pipes['hc-mix2'] && model.pipes['hc-body2'],
+      'mixed circuit and separator: DHW closes the supply but permits downstream recirculation');
+    card.remove();
+    for (const value of ['unknown', 'unavailable', '-5']) {
+      card = await make({}, { 'sensor.mc_floor_volume': [value, 'l/h'] });
+      check(Number.isNaN(card._flowModel().circuits[1].mix.after) && near(dur(card, 'hc-body2'), 2),
+        `mixed circuit: ${value} flow is unknown, not zero or negative animation`);
+      card.remove();
+    }
+    card = await make({}, { 'binary_sensor.move': 'on' }, { hc2_mixer: null, hc2_mixer_opening: 'binary_sensor.move' });
+    check(Number.isNaN(card._flowModel().circuits[1].mix.before), 'mixed circuit: a motor pulse is never interpreted as an absolute position');
+    card.remove();
+    card = await make({ hc2_pump_position: 'before_mixer' }, {}, { hc2_volume: 'sensor.mc_floor_volume', hc2_volume_after: null });
+    check(near(card._flowModel().circuits[1].mix.before, 399) && near(card._flowModel().circuits[1].mix.after, 399 / 0.49),
+      'mixed circuit: existing flow entity is before the mixer and uses the mixer position automatically');
+    card.remove();
+    const names = C._formSchema({ hc_count: 2 }).schema.flatMap(function keys(s) { return s.schema ? s.schema.flatMap(keys) : [s.name]; });
+    check(['hc_pump_position', 'hc2_pump_position', 'hc2_volume_after'].every((k) => names.includes(k))
+      && !names.includes('hc3_pump_position') && hfcKindOf('hc2_volume_after') === 'flowrate', 'mixed circuit: editor exposes positions and correctly typed meters per circuit');
+    for (const [section, prefix] of [['sec_hc', 'hc'], ['sec_hc2', 'hc2']]) {
+      const group = C._formSchema({ hc_count: 2 }).schema.find((g) => g.title === HFC_EDITOR.en[section] && g.name === 'entities');
+      const more = group.schema.find((f) => f.title === HFC_EDITOR.en.more_fields).schema.map((f) => f.name);
+      const start = more.indexOf(`${prefix}_mixer_closing`);
+      check(more.slice(start, start + 4).join() === [`${prefix}_mixer_closing`, `${prefix}_volume`, `${prefix}_volume_after`, `${prefix}_pump_position`].join(),
+        `mixed circuit: ${prefix} controls follow the mixer fields in More fields`);
+    }
+    const ed = document.createElement('heatpump-flow-card-editor');
+    ed.hass = hassOf(toStates(setup.states('heat')));
+    ed.setConfig(setup.config);
+    ed._changed({ ...ed._form.data, entities: { ...ed._form.data.entities, hc2_pump_position: 'before_mixer' } });
+    check(!ed._config.hc2_pump_position && !ed._config.entities?.hc2_pump_position,
+      'mixed circuit: editor saves before-mixer as the default without adding an entity');
+    ed._changed({ ...ed._form.data, entities: { ...ed._form.data.entities, hc2_pump_position: 'after_mixer' } });
+    check(ed._config.hc2_pump_position === 'after_mixer' && !ed._config.entities?.hc2_pump_position,
+      'mixed circuit: editor saves after-mixer in the configuration');
+    ed.remove();
+    for (const key of ['hc_pump_position', 'hc2_pump_position']) {
+      let rejected = false; try { const c = new C(); c.setConfig({ [key]: 'sideways' }); } catch { rejected = true; }
+      check(rejected, `mixed circuit: invalid ${key} is rejected`);
+    }
+    // Shared buffer supply colour follows a buffer top reading, else the first valid unmixed circuit.
+    const base = setup.states('heat');
+    const makeColour = async (config = {}, states = {}, entities = {}) => {
+      const card = mount({ ...setup.config, ...config, entities: { ...setup.config.entities, buffer_top: 'sensor.buffer_top_test', ...entities } },
+        hassOf(toStates({ ...base, ...states })));
+      await wait(20); return card;
+    };
+    const colour = (card, id) => card.shadowRoot.getElementById(`p-${id}`).style.getPropertyValue('--pc');
+    card = await makeColour({}, { 'sensor.buffer_top_test': 'unavailable' });
+    const direct = card._vlColor(36); const mixedColour = card._vlColor(27.4);
+    check(colour(card, 'hc-trunk-vl') === direct && colour(card, 'hc-up2') === direct
+      && colour(card, 'hc-feed2') === direct && colour(card, 'hc-vl') === direct,
+    'shared buffer supply: the direct circuit colours the trunk, riser and mixer supply when the buffer reading is unavailable');
+    check(colour(card, 'hc-vl2') === mixedColour && colour(card, 'hc-vl2') !== colour(card, 'hc-feed2'),
+      'shared buffer supply: the mixed circuit keeps its own measured temperature after the mixer');
+    card.remove();
+    card = await makeColour({}, { 'sensor.buffer_top_test': ['40', '°C'] });
+    check(colour(card, 'hc-trunk-vl') === card._vlColor(40) && colour(card, 'hc-feed2') === card._vlColor(40),
+      'shared buffer supply: a valid buffer top reading takes precedence over direct circuits');
+    card.remove();
+    card = await makeColour({ hc_count: 3 }, { 'sensor.buffer_top_test': 'unavailable', 'sensor.mc_direct3': ['32', '°C'] },
+      { hc_flow: null, hc3_flow: 'sensor.mc_direct3' });
+    check(colour(card, 'hc-trunk-vl') === card._vlColor(32) && colour(card, 'hc-up2') === card._vlColor(32)
+      && colour(card, 'hc-up3') === card._vlColor(32),
+    'shared buffer supply: the first available unmixed circuit can follow a mixed circuit');
+    card.remove();
+    card = await makeColour({}, { 'sensor.buffer_top_test': 'unknown', 'sensor.mc_mixed_flow': ['27.4', '°C'] }, { hc_flow: null });
+    check(colour(card, 'hc-trunk-vl') === card._vlColor(NaN) && colour(card, 'hc-feed2') === card._vlColor(NaN),
+      'shared buffer supply: no valid unmixed reading keeps the unknown colour, without using the mixed or heat pump flow');
+    card.remove();
+    card = await makeColour({}, { 'sensor.buffer_top_test': 'unknown' }, { hc_flow: null, hc2_mixer: 'sensor.missing' });
+    check(colour(card, 'hc-trunk-vl') === card._vlColor(NaN),
+      'shared buffer supply: a mapped mixer with a missing state cannot make its mixed circuit a direct circuit');
+    card.remove();
+  }
+
   // #214: three-way mixer of a mixed circuit; the share is shown as reported, opening/closing are motor pulses
   {
     const ents = { flow: 'sensor.f', return: 'sensor.r', buffer_top: 'sensor.bt', buffer_bottom: 'sensor.bb', hc_flow: 'sensor.hf', hc_return: 'sensor.hr', hc_pump: 'binary_sensor.hp',

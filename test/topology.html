@@ -508,6 +508,20 @@
     check(!dead.length, `${label}: flowing pipes do not end at closed pipes (${dead.join(' ')})`);
   };
 
+  if (!dump && !sweep && installationsPart && want('Mixed underfloor circuit connections')) {
+    const setup = setups.find((s) => s.name === 'Mixed underfloor circuit');
+    let card;
+    for (const [scenario] of scenarios) {
+      const hass = hassOf(toStates(setup.states(scenario)));
+      if (card) card.hass = hass; else card = mount(setup.config, hass);
+      await settled(card);
+      const label = `Mixed underfloor circuit ${scenario}`;
+      const shapes = invariants(card, label);
+      if (shapes) flowing(shapes, label, card.shadowRoot.getElementById('svg'));
+    }
+    done(card);
+  }
+
   if (!sweep && installationsPart) for (const [idx, c] of combos.entries()) {
     const config = installation(c, idx);
     const name = comboName(c);
@@ -623,11 +637,16 @@
     // Circuit row: emitter × mixer × curve shift × pressure × return label × flow label × one circuit or a further one × buffer.
     // With two circuits the second gets the same options (keys that only exist for the first circuit stay on the first).
     let idx = 0;
+    let mixedIdx = 0;
     for (const emitter of EMITTERS) for (const mixer of [false, true]) for (const curve of [false, true]) for (const pressure of [false, true])
-      for (const ret of [false, true]) for (const flow of [true, false]) for (const hcs of [1, 2]) for (const buffer of [false, true]) {
+      for (const ret of [false, true]) for (const flow of [true, false]) for (const hcs of [1, 2]) for (const buffer of [false, true])
+        for (const [pumpPosition, volumePosition] of mixer ? [['before_mixer', 'none'], ['after_mixer', 'none'],
+          ['before_mixer', 'both'], ['after_mixer', 'both']] : [['before_mixer', 'none']]) {
         const c = { storage: buffer ? 'parallel' : 'direct', dhw: 'tank', primary: false, hcs };
         const config = installation(c, 0);
-        const narrow = placed(config, idx);
+        const legacy = pumpPosition === 'before_mixer' && volumePosition === 'none';
+        const row = legacy ? idx++ : mixedIdx++;
+        const narrow = placed(config, row);
         const ent = config.entities;
         const extra = { 'sensor.t_mix': ['85', '%'], 'binary_sensor.t_mix_open': 'on', 'sensor.t_curve': ['-2.5', 'K'], 'sensor.t_pressure': ['1.8', 'bar'] };
         for (let n = 1; n <= hcs; n++) {
@@ -636,17 +655,28 @@
           Object.assign(ent, { [k('setpoint')]: `sensor.t_hc${n}_set`, [k('mode')]: `sensor.t_hc${n}_mode`, [n === 1 ? 'room' : `hc${n}_room`]: `sensor.t_hc${n}_room`,
             [n === 1 ? 'room_target' : `hc${n}_room_target`]: `sensor.t_hc${n}_room_target` });
           Object.assign(extra, { [`sensor.t_hc${n}_set`]: ['35', '°C'], [`sensor.t_hc${n}_mode`]: 'Heating', [`sensor.t_hc${n}_room`]: ['21.4', '°C'], [`sensor.t_hc${n}_room_target`]: ['21.5', '°C'] });
-          if (mixer) Object.assign(ent, { [k('mixer')]: 'sensor.t_mix', [k('mixer_opening')]: 'binary_sensor.t_mix_open' });
+          if (mixer) {
+            Object.assign(ent, { [k('mixer')]: 'sensor.t_mix', [k('mixer_opening')]: 'binary_sensor.t_mix_open' });
+            config[k('pump_position')] = pumpPosition;
+            if (volumePosition !== 'none' || pumpPosition === 'after_mixer') {
+              ent[k('volume')] = 'sensor.t_mixed_volume';
+              extra['sensor.t_mixed_volume'] = ['500', 'l/h'];
+            }
+            if (volumePosition !== 'none') {
+              ent[k('volume_after')] = 'sensor.t_other_volume';
+              extra['sensor.t_other_volume'] = ['500', 'l/h'];
+            }
+          }
           if (curve) ent[k('curve_offset')] = 'sensor.t_curve';
         }
         if (pressure) ent.hc_pressure = 'sensor.t_pressure';
         if (ret) config.hc_return_label = true;
         if (!flow) config.hc_flow_label = false;
-        const name = `zone circuit ${emitter}${mixer ? ' mixer' : ''}${curve ? ' curve' : ''}${pressure ? ' pressure' : ''}${ret ? ' return' : ''}${flow ? '' : ' noflow'} hc${hcs}${buffer ? ' buffer' : ''} ${narrow ? 'narrow' : config.layout}`;
+        const layout = volumePosition === 'none' ? '' : ` ${volumePosition}`;
+        const name = `zone circuit ${emitter}${mixer ? ' mixer' : ''}${pumpPosition === 'after_mixer' ? ' downstream-pump' : ''}${layout}${curve ? ' curve' : ''}${pressure ? ' pressure' : ''}${ret ? ' return' : ''}${flow ? '' : ' noflow'} hc${hcs}${buffer ? ' buffer' : ''} ${narrow ? 'narrow' : config.layout}`;
         if (!sweep) await probe(name, config, { ...statesOf(c, 'heat'), ...extra }, { narrow, english: true });
-        const long = { ...widen({ ...statesOf(c, idx % 2 ? 'cool' : 'heat'), ...extra }), 'sensor.t_hc1_mode': 'Komfortbetrieb Heizen', 'sensor.t_hc2_mode': 'Komfortbetrieb Heizen' };
+        const long = { ...widen({ ...statesOf(c, row % 2 ? 'cool' : 'heat'), ...extra }), 'sensor.t_hc1_mode': 'Komfortbetrieb Heizen', 'sensor.t_hc2_mode': 'Komfortbetrieb Heizen' };
         await probe(`${LONG}: ${name}`, named(config), long, { narrow });
-        idx++;
       }
     // Return of the heat pump: gauge × boiler × primary pump × hot water × pressure of the circuit × focus view, normal and critical.
     idx = 0;

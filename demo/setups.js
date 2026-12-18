@@ -1359,4 +1359,36 @@ setups.push({
   },
 });
 
+// A direct radiator circuit and a mixed underfloor circuit behind a parallel buffer. Synthetic states mirror the hydraulic
+// arrangement, with a meter and a pump on the mixed outlet.
+setups.push({
+  name: 'Mixed underfloor circuit',
+  sub: 'Parallel buffer, direct radiator circuit and mixed underfloor circuit with a downstream pump and flow meter',
+  config: {
+    hc_count: 2, hc_type: 'radiator', hc2_type: 'underfloor', buffer: true,
+    hc2_pump_position: 'after_mixer', narrow_values: true,
+    entities: {
+      mode: 'sensor.mc_mode', compressor: 'binary_sensor.mc_compressor', flow: 'sensor.mc_flow', return: 'sensor.mc_return',
+      volume: 'sensor.mc_volume', dhw_top: 'sensor.mc_dhw', valve: 'binary_sensor.mc_valve',
+      buffer_top: 'sensor.mc_buffer', hc_flow: 'sensor.mc_buffer', hc_pump: 'binary_sensor.mc_radiator_pump',
+      hc_volume: 'sensor.mc_radiator_volume', hc2_flow: 'sensor.mc_mixed_flow', hc2_pump: 'binary_sensor.mc_floor_pump',
+      hc2_volume_after: 'sensor.mc_floor_volume', hc2_mixer: 'sensor.mc_mixer',
+    },
+  },
+  states(scenario) {
+    const active = scenario !== 'idle';
+    const dhw = scenario === 'dhw';
+    return {
+      'sensor.mc_mode': ({ heat: 'heating', dhw: 'dhw', defrost: 'defrost', idle: 'idle' })[scenario],
+      'binary_sensor.mc_compressor': active ? 'on' : 'off', 'binary_sensor.mc_valve': dhw ? 'on' : 'off',
+      'sensor.mc_flow': [dhw ? '52' : '38', '°C'], 'sensor.mc_return': ['31', '°C'],
+      'sensor.mc_volume': [active ? '930' : '0', 'l/h'], 'sensor.mc_dhw': ['47', '°C'],
+      'sensor.mc_buffer': ['36', '°C'], 'sensor.mc_mixed_flow': ['27.4', '°C'],
+      'binary_sensor.mc_radiator_pump': active ? 'on' : 'off', 'sensor.mc_radiator_volume': [active ? '788' : '0', 'l/h'],
+      'binary_sensor.mc_floor_pump': active ? 'on' : 'off', 'sensor.mc_floor_volume': [active ? '399' : '0', 'l/h'],
+      'sensor.mc_mixer': [scenario === 'defrost' ? '0' : '49', '%'],
+    };
+  },
+});
+
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];
