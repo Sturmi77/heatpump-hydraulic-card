@@ -4,7 +4,7 @@ Everything on this page can also be set in the card editor, except where it says
 
 ## Options
 
-The options are grouped as the editor shows them. Each section of the editor writes the same flat options shown here; what the editor does not offer says "YAML only". The [feature guides](features/README.md) explain a feature from start to finish: what it needs, where to set it and what to check when it does not appear.
+The options are grouped as the editor shows them in its Expert view; the Simple view shows the options most cards need and every option a card already sets ([editor views](features/README.md)). Each section of the editor writes the same flat options shown here; what the editor does not offer says "YAML only". The [feature guides](features/README.md) explain a feature from start to finish: what it needs, where to set it and what to check when it does not appear.
 
 ### Basics
 

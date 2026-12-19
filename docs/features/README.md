@@ -10,4 +10,9 @@ Each guide explains one feature from start to finish: what it shows, what it nee
 | [Timeline and runs](timeline.md) | Timeline and details |
 | [Cascade of outdoor units](cascade.md) | YAML only |
 
-The editor sections, top to bottom: the basics (preset, title, circuits, layout, theme), **Installation and drawing**, **Heating circuits**, the sensors of each component, **Tiles and quick controls**, **Building and costs**, **Timeline and details**, **Display** and **Expert settings**.
+The editor has two views. The switch **Expert view: all options** at the top chooses between them; the browser remembers the choice, the card does not change.
+
+- **Simple** (the default): the basics (preset, title, circuits, layout), **Installation and circuits**, **Tiles and quick controls**, **Building and costs**, **Display** (theme, language, timeline) and **Sensors**, which lists the mapped areas and has **Add a sensor** for one the preset does not fill. An option the card already sets is always shown, in Simple as well.
+- **Expert**: every option, top to bottom: the basics (preset, title, circuits, layout, theme), **Installation and drawing**, **Heating circuits**, the sensors of each component, **Tiles and quick controls**, **Building and costs**, **Timeline and details**, **Display** and **Expert settings**.
+
+A sensor field the card does not need, because it works the value out itself, says so while it is empty: for example the diverter valve "from the operating mode".

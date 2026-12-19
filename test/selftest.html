@@ -29,6 +29,8 @@
   const fails = []; const log = []; let checks = 0;
   const check = (ok, label) => { checks++; if (!ok) fails.push(label); };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // The editor tests below look at every field: they run in the Expert view (#693); block 66 checks the Simple view.
+  localStorage.setItem('hfc-editor-view', 'expert');
 
   // Same state format as the demo: value, [value, unit] or {state, attributes}.
   const toStates = (obj) => {
@@ -11115,6 +11117,68 @@
     check(JSON.stringify(out2.controls) === '["switch.b","switch.a"]', '#688: a new order of the preset\'s controls is written');
     ed2.remove();
     check(C._formSchema({}).schema.flatMap(flat).find((f) => f.name === 'controls')?.selector?.entity?.multiple === true, '#688: without the editor the controls stay an entity list');
+  }
+
+  // 66. #693, PR 1: the Simple view of the editor (the default) shows the options most cards need, every option the card already
+  // sets, and the sensors as one group of the mapped areas with a field to add one; theme and language sit together under Display.
+  // The Expert view is the full schema. The view is remembered by the browser and never written to the configuration. Empty fields
+  // of values the card works out itself say how.
+  {
+    localStorage.removeItem('hfc-editor-view');
+    const s = setups.find((x) => x.config.preset === 'lambda') || setups[0];
+    const h = hassOf(toStates(s.states('heat')));
+    const ed = document.createElement('heatpump-flow-card-editor'); let out; let sent = 0;
+    ed.addEventListener('config-changed', (ev) => { out = ev.detail.config; sent++; });
+    ed.setConfig({ ...s.config, animations: 'off' }); ed.hass = h; await wait(20);
+    const flat = (n) => (n.schema ? [n, ...n.schema.flatMap(flat)] : [n]);
+    const names = () => ed._form.schema.flatMap(flat).map((f) => f.name);
+    const groups = () => ed._form.schema.filter((n) => n.type === 'expandable').map((n) => n.name);
+    check(ed._viewMode() === 'simple' && ed._form.data.expert_view === false, '#693: the editor opens in the Simple view');
+    check(JSON.stringify(groups()) === JSON.stringify(['sec_install', 'tiles_section', 'analysis', 'sec_display', 'sec_sensors']),
+      `#693: Simple shows five groups (${groups()})`);
+    const n = names();
+    check(['preset', 'title', 'hc_count', 'layout', 'storage', 'hc_type', 'hc_name', 'theme', 'language', 'timeline', 'price_fixed', 'design_outdoor_temperature'].every((k) => n.includes(k))
+      && !['prefix', 'flow_speed', 'unit_style', 'hc_pump_name', 'dew_point_margin', 'diagnostic', 'all_entities', 'tile_names'].some((k) => n.includes(k)),
+      `#693: Simple shows the everyday fields and leaves the expert ones out (${n.join(',')})`);
+    check(n.includes('animations'), '#693: an option the card sets stays visible in Simple');
+    const display = ed._form.schema.find((g) => g.name === 'sec_display');
+    check(JSON.stringify(display.schema[0].schema.map((f) => f.name)) === '["theme","language"]', '#693: theme and language as one row under Display');
+    // Sensors: the mapped areas with their counts; unmapped fields only through "Add a sensor".
+    const sensors = ed._form.schema.find((g) => g.name === 'sec_sensors');
+    const shown = Object.keys(ed._fromPreset).length;
+    const fieldsIn = sensors.schema.filter((g) => g.name === 'entities').flatMap((g) => g.schema.map((f) => f.name));
+    check(sensors.title.includes(`(${fieldsIn.filter((k) => k !== 'rooms').length} `) && fieldsIn.length >= shown, `#693: the sensors group counts what it lists (${sensors.title}, ${fieldsIn.length} fields)`);
+    check(Object.keys(ed._fromPreset).every((k) => fieldsIn.includes(k)) && !fieldsIn.includes('boiler_state'), '#693: every mapped sensor is listed, an empty area is not');
+    const add = sensors.schema.find((f) => f.name === 'sensor_add');
+    check(add?.selector.select.options.some((o) => o.value === 'boiler_state'), '#693: "Add a sensor" offers a field the preset does not fill');
+    sent = 0;
+    ed._changed({ ...ed._form.data, sensor_add: 'boiler_state' }); await wait(10);
+    check(sent === 0 && ed._form.schema.find((g) => g.name === 'sec_sensors').schema.some((g) => g.name === 'entities' && g.schema.some((f) => f.name === 'boiler_state')),
+      '#693: an added sensor field appears in its area without changing the card');
+    // Values that are not shown stay as they are.
+    ed._changed({ ...ed._form.data, title: 'WP' });
+    check(out.title === 'WP' && out.animations === 'off' && JSON.stringify(out.entities || {}) === JSON.stringify(ed._config.entities || {}) && !('expert_view' in out) && !('sensor_add' in out),
+      `#693: saving in Simple keeps hidden values and writes no editor fields (${JSON.stringify(out)})`);
+    // Expert: the full schema; the choice is remembered by the browser.
+    sent = 0;
+    ed._changed({ ...ed._form.data, expert_view: true }); await wait(10);
+    check(sent === 0 && localStorage.getItem('hfc-editor-view') === 'expert' && names().includes('prefix') && names().includes('flow_speed') && groups().includes('sec_advanced'),
+      '#693: Expert shows every option and is remembered without changing the card');
+    const ed2 = document.createElement('heatpump-flow-card-editor');
+    ed2.setConfig({ ...s.config }); ed2.hass = h; await wait(10);
+    check(ed2._viewMode() === 'expert', '#693: a new editor opens in the view chosen last');
+    ed.remove(); ed2.remove();
+    localStorage.removeItem('hfc-editor-view');
+    // The editor-less form (getConfigForm) stays the full schema.
+    check(C.getConfigForm().schema.some((g) => g.name === 'sec_advanced') && !C.getConfigForm().schema.some((g) => g.name === 'expert_view'), '#693: getConfigForm keeps the full schema');
+    // Derived values.
+    const r = { entities: { mode: 'sensor.m', compressor: 'binary_sensor.c', suction_temp: 'sensor.s', evap_temp: 'sensor.e' }, preset: {} };
+    const hs = { states: { 'sensor.m': {}, 'binary_sensor.c': {}, 'sensor.s': {}, 'sensor.e': {} } };
+    check(JSON.stringify(C._derivedValues(r, hs)) === JSON.stringify({ valve: 'derived_valve_mode', superheat: 'derived_superheat' }), '#693: the valve from the mode, superheat from the temperatures');
+    check(JSON.stringify(C._derivedValues({ entities: { compressor: 'binary_sensor.c' }, preset: {} }, hs)) === JSON.stringify({ mode: 'derived_mode' })
+      && !C._derivedValues({ ...r, preset: { refrigerant_derived: false } }, hs).superheat, '#693: the state from the compressor; no superheat where the preset rules it out');
+    check(HFC_EDITOR.en.theme_night === 'Night (own dark blue)' && /follows the dashboard/.test(HFC_EDITOR.en.theme_auto), '#693: the theme names say what they do');
+    localStorage.setItem('hfc-editor-view', 'expert');
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);
