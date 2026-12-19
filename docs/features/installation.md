@@ -9,7 +9,7 @@ The drawing follows how the installation is built: the heat source, the storage,
 | Field | When to change it |
 |---|---|
 | **Heat source** | Ground loop (`brine`), groundwater wells (`water`) or exhaust air instead of outside air. |
-| **Storage** | One combined (layered) storage instead of a separate hot-water tank; then **Hot-water share of the combined storage**, **Condenser** and **Hot-water preparation** (coil, fresh-water station, tank in tank). |
+| **Storage** | One combined (layered) storage instead of a separate hot-water tank; then **Hot-water share of the combined storage**, **Condenser** and **Hot-water preparation** (coil, fresh-water station, tank in tank). With separate storages, **Hot-water preparation** also offers a fresh-water station on the hot-water tank. |
 | **Parallel buffer** | A buffer between the heat pump and the circuits, also without sensors. |
 | **Series buffer in the return** | A buffer in the return with a bypass valve for defrosting; switch off **Series buffer with bypass valve** where there is none. |
 | **Hydraulic separator** | A separator between the generators and the consumers. |

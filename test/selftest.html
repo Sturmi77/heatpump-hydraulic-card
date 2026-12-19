@@ -7183,12 +7183,12 @@
     card.remove();
     // Configuration rules and editor.
     const err = (config) => { try { document.createElement('heatpump-flow-card').setConfig(config); return ''; } catch (e) { return e.message; } };
-    check(/dhw_type must be one of: coil, fresh_water, tank_in_tank/.test(err({ dhw_type: 'plate' })), 'dhw_type accepts coil, fresh_water or tank_in_tank');
+    check(/dhw_type must be one of: coil, fresh_water, fresh_water_tank, tank_in_tank/.test(err({ dhw_type: 'plate' })), 'dhw_type accepts coil, fresh_water, fresh_water_tank or tank_in_tank');
     check(/tank_in_tank needs storage: combined/.test(err({ dhw_type: 'tank_in_tank' })) && err({ dhw_type: 'tank_in_tank', storage: 'combined' }) === '', 'tank in tank needs a combined storage');
     check(/buffer cannot be used with series_buffer/.test(err({ buffer: true, series_buffer: true })), 'parallel and series buffer are mutually exclusive');
     check(/storage: combined cannot be used with buffer/.test(err({ buffer: true, storage: 'combined' })), 'a separate parallel buffer cannot be combined with a combined storage');
     const opts = (config) => C._formSchema(config).schema.flatMap(function all(n) { return n.schema ? n.schema.flatMap(all) : [n]; }).find((n) => n.name === 'dhw_type').selector.select.options.map((o) => o.value).join();
-    check(opts({}) === 'coil,fresh_water' && opts({ storage: 'combined' }) === 'coil,fresh_water,tank_in_tank', 'editor offers tank in tank only for a combined storage');
+    check(opts({}) === 'coil,fresh_water,fresh_water_tank' && opts({ storage: 'combined' }) === 'coil,fresh_water,tank_in_tank', 'editor offers tank in tank only for a combined storage, the station on the hot-water tank only for separate storages');
     // Standby loss with a combined storage: the circuit pumps must be known, windows with a running circuit pump are left out.
     const lossOf = (config) => { const c = mount(config, hassOf(st())); const ids = c._lossIds(); c.remove(); return ids; };
     check(lossOf({ entities: ents, storage: 'combined' })?.extra.includes('binary_sensor.p'), 'combined storage: the circuit pump is part of the standby check');
@@ -11006,6 +11006,53 @@
     check('run|old' in card._statCache, 'the cache is looked through at most every ten minutes');
     check(card._wsCached('days|today', { type: 'x' }, (r) => r)?.[0] === 1 && card._statCache['days|today'].used >= now, 'a read marks the answer as used');
     card.remove();
+  }
+
+  // 64. #414: a fresh-water station on the separate hot-water tank (dhw_type: fresh_water_tank). The tank holds heating water and is
+  // charged through the diverter valve like a tank with a coil; the station beside its right wall heats the tap water from it. Both
+  // tanks and the valve stay, the tank has no coil and no circulation loop, and the station pipes do not animate.
+  {
+    const demo = setups.find((s) => s.name === 'Fresh-water station on the hot-water tank');
+    const q = (c, id) => c.shadowRoot.getElementById(id);
+    const on = (c, id) => !!q(c, id)?.classList.contains('on');
+    const hassAt = (scen, extra = {}) => hassOf(toStates({ ...demo.states(scen), ...extra }), demo.registry || {});
+    let card = mount(demo.config, hassAt('heat')); await wait(20);
+    const tanks = [...card.shadowRoot.querySelectorAll('rect.tank')];
+    const fws = q(card, 'fws')?.getBBox();
+    check(tanks.length === 2 && q(card, 'valve-arrow') && !q(card, 'coil') && fws, `#414: both tanks and the valve stay, the station replaces the coil (${tanks.length} tanks)`);
+    check(fws && fws.x >= 646 && fws.x + fws.width <= 700 && fws.y > HFC_SOLAR_PORTS.return && fws.y + fws.height < 240,
+      `#414: the station stands beside the hot-water tank, below the solar ports and clear of the house (${fws && [fws.x, fws.y, fws.width, fws.height].join()})`);
+    check(['p-fws-a', 'p-fws-b'].every((id) => q(card, id)?.getAttribute('d').startsWith('M640 ')), '#414: the station pipes leave the right wall of the tank');
+    check(q(card, 't-dhw-top').textContent.startsWith('49'), `#414: dhw_top stays the tank temperature (${q(card, 't-dhw-top').textContent})`);
+    check(on(card, 'p-vl-buf') && !on(card, 'p-vl-dhw') && !on(card, 'p-fws-a') && !on(card, 'p-fws-b'), '#414, heating: the valve charges the buffer; the station pipes stand still');
+    card.hass = hassAt('dhw'); await wait(5);
+    check(on(card, 'p-vl-dhw') && on(card, 'p-rl-dhw') && !on(card, 'p-vl-buf') && !on(card, 'p-fws-a'), '#414, hot water: the valve charges the hot-water tank; the station pipes stand still');
+    card.remove();
+    // A station heats the tap water outside the tank: no circulation loop from the tank, as with the other stations.
+    card = mount({ ...demo.config, entities: { ...demo.config.entities, circulation: 'binary_sensor.fws_circ' } }, hassAt('heat', { 'binary_sensor.fws_circ': 'on' })); await wait(20);
+    check(!q(card, 'p-circ-vl') && !q(card, 'p-circ-rl') && q(card, 'fws'), '#414: no circulation loop from a tank with a station');
+    card.remove();
+    // A rod at the bottom of the tank keeps the 18 units of its flange clear of the station ports, also next to the solar loop.
+    for (const solar of [false, true]) {
+      const ents = { ...demo.config.entities, dhw_heater_bottom: 'binary_sensor.fws_rod',
+        ...(solar ? { solar_collector: 'sensor.fws_col', solar_pump: 'binary_sensor.fws_sol' } : {}) };
+      card = mount({ ...demo.config, entities: ents }, hassAt('heat', { 'binary_sensor.fws_rod': 'on', 'sensor.fws_col': ['61', '°C'], 'binary_sensor.fws_sol': 'on' })); await wait(20);
+      const flange = q(card, 'heater-dhw-bottom')?.querySelector('.heater-flange');
+      const h = flange ? +flange.getAttribute('y') + 9 : NaN;
+      const ports = [...Object.values(HFC_TANK_STATION_PORTS), ...(solar ? Object.values(HFC_SOLAR_PORTS) : [])];
+      check(ports.every((p) => Math.abs(p - h) >= 18) && (!solar || q(card, 'p-sol')), `#414: the bottom rod keeps clear of the station ports${solar ? ' and the solar loop' : ''} (rod at ${h})`);
+      card.remove();
+    }
+    // The standby loss of the tank works as with a coil: the tank is there, the station only draws from it like a tap.
+    const lossOf = (config) => { const c = mount(config, hassAt('heat')); const ids = c._lossIds(); c.remove(); return JSON.stringify(ids); };
+    check(lossOf(demo.config) === lossOf({ ...demo.config, dhw_type: 'coil' }), '#414: the standby-loss analysis treats the tank as with a coil');
+    // Configuration: a station on the hot-water tank needs separate storages; the editor drops it when the storage becomes combined.
+    const err = (config) => { try { document.createElement('heatpump-flow-card').setConfig(config); return ''; } catch (e) { return e.message; } };
+    check(/fresh_water_tank needs storage: separate/.test(err({ dhw_type: 'fresh_water_tank', storage: 'combined' }))
+      && /fresh_water_tank needs storage: separate/.test(err({ dhw_type: 'fresh_water_tank', condenser: 'tank' })) && err({ dhw_type: 'fresh_water_tank', buffer: true }) === '',
+      '#414: dhw_type: fresh_water_tank needs separate storages');
+    check(HFC_I18N.de.dhw_type_fresh_water_tank === undefined && HFC_EDITOR.de.dhw_type_fresh_water_tank === 'Frischwasserstation am Warmwasserspeicher',
+      '#414: the editor names the option');
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);

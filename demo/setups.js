@@ -1364,4 +1364,21 @@ setups.push({
   },
 });
 
+// Fresh-water station on the separate hot-water tank (#414): the tank holds heating water charged through the diverter valve, the station
+// beside it heats the tap water, and the circuits draw from a parallel buffer. ViCare reports the tank, not the station.
+const vicareStationStates = (s) => ({
+  ...vicareStates(s), 'sensor.vitocal_puffer': [{ heat: '43.0', dhw: '41.5', defrost: '38.0', idle: '40.5' }[s], '°C'],
+  'sensor.vitocal_ww_soll': ['55', '°C'], 'sensor.fws_living': ['20.7', '°C'], 'sensor.fws_kitchen': ['21.5', '°C'], 'sensor.fws_bath': ['23.0', '°C'],
+});
+setups.push({
+  name: 'Fresh-water station on the hot-water tank', sub: 'ViCare, parallel buffer, the tap water heated by a station on the hot-water tank (dhw_type: fresh_water_tank)',
+  states: vicareStationStates,
+  registry: Object.fromEntries(Object.entries(vicareReg).map(([id, tk]) => [id, { platform: 'vicare', translation_key: tk }])),
+  config: {
+    preset: 'vicare', title: 'Vitocal', hc_type: 'radiator', buffer: true, dhw_type: 'fresh_water_tank',
+    entities: { buffer_top: 'sensor.vitocal_puffer', dhw_target: 'sensor.vitocal_ww_soll', room: 'sensor.fws_living' },
+    rooms: [{ name: 'Kitchen', temperature: 'sensor.fws_kitchen' }, { name: 'Bathroom', temperature: 'sensor.fws_bath' }],
+  },
+});
+
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];

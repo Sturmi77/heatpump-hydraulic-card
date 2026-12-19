@@ -55,6 +55,10 @@ Without a buffer and with one heating circuit, the pump ViCare reports as the ci
 
 With a buffer, with several circuits or with your own `hc_pump` in the configuration, the pump stays in the circuit. `primary_pump: false` keeps it there as well.
 
+## Fresh-water station
+
+ViCare reports the hot-water tank, not a fresh-water station. On a Vitocal (E3) with a Vitodens 200 and a station on its hot-water tank (Home Assistant, December 2026), the integration had for hot water only the tank temperature (`dhw_storage_temperature`), the hot-water target with its switch-on and switch-off hysteresis, the hot-water operating mode (`dhw_operating_mode`), the water heater (`domestic_hot_water`) and the one-time charge; nothing from the station, which has its own controller. With `dhw_type: fresh_water_tank` the card draws the station beside the tank without sensors of its own; `dhw_top` stays the tank temperature and the target the tank's target (#414).
+
 ## Notes
 
 ViCare has no live electrical power, so add `power` from a meter if you have one.

@@ -155,6 +155,7 @@ Prevalence is a qualitative estimate for single-family houses in Central Europe.
 | Solar thermal into the DHW tank | supported | uncommon, declining with PV | |
 | Combined / layered storage | supported (0.14) | uncommon to medium; typical with solar thermal or a stove | #50, a HeishaMon installation |
 | Fresh-water station on buffer or combined storage | supported (0.14, `dhw_type`) | uncommon to medium | |
+| Fresh-water station on a separate hot-water tank, heating buffer beside it | supported (`dhw_type: fresh_water_tank`) | uncommon | #414 (LG Therma V with a dedicated hot-water buffer), a Vitocal with a Vitodens and a station on its hot-water tank |
 | Tank-in-tank | supported (0.14, `dhw_type`) | rare with heat pumps | |
 | Condenser in the combined storage, exhaust air as the source | planned for 0.21 (`condenser: tank`, `source_type: exhaust`) | regional: exhaust air units, mainly in the Nordic countries | #253 (NIBE F470); refrigerant lines at the ports of the block replace the water loop, the valve and the primary pump |
 | Stratification valve instead of diverter valve | later | rare | |
@@ -182,6 +183,7 @@ Not every combination exists, and that is intended: a storage strategy is one ch
 | --- | :---: | :---: | :---: | :---: | --- |
 | Separate DHW tank | yes | yes | yes | – | combined replaces it |
 | Fresh-water station (`dhw_type`) | – | yes | – | yes | needs a heating-side store to draw from |
+| Fresh-water station on the hot-water tank (`dhw_type: fresh_water_tank`) | yes | yes | yes | – | the separate tank holds heating water; the station enters its right wall below the solar ports (y 192 and 212), where a tank with a station has no circulation loop |
 | Tank-in-tank (`dhw_type`) | – | – | – | yes | only inside a combined storage |
 | Condenser in the storage (`condenser: tank`) | – | – | – | yes | implies the combined storage; with a boiler the water loop stays |
 | Solar thermal | into DHW tank | into DHW tank | into DHW tank | into the lower zone | target follows the storage |
@@ -248,7 +250,7 @@ The wood stove appears in 36 of the 88 topologies, which together hold only abou
 
 **Sensors:** no new keys. The six existing keys map to heights in the one tank, top to bottom: `dhw_top`, `dhw_middle`, `dhw_bottom`, `buffer_top`, `buffer_middle`, `buffer_bottom`. That gives up to six sensors (the request asked for five), and presets that already report a DHW and a buffer temperature show both in the one tank. The gradient uses every available sensor at its height.
 
-**Hot-water part:** `dhw_type: coil | fresh_water | tank_in_tank` (default `coil`) only changes the small drawing inside or beside the upper zone. The tap side is not drawn.
+**Hot-water part:** `dhw_type: coil | fresh_water | tank_in_tank` (default `coil`; `fresh_water_tank` is for separate storages only) only changes the small drawing inside or beside the upper zone. The tap side is not drawn.
 
 **Charging variants:** the first version supports the diverter valve into two heights. A stratification valve is a later option `storage_charge: stratified` once an installation reports it.
 
