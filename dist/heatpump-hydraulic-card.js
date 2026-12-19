@@ -667,6 +667,74 @@ const HFC_PRESETS = {
     hc_mode_map: { heat: 'heating', cool: 'cooling', off: 'off', auto: 'idle' },
   },
 
+  // Solarfocus (VampAir, Therminator, Pellet Elegance, Ecotop) via the home-assistant-solarfocus integration (HACS). Entities
+  // are found by translation_key, so entity ids and the Home Assistant language do not matter. The integration builds
+  // translation keys as "<prefix>_<key>" without a component index (hp = heat pump, bu = buffer, bo = boiler, hc = heating
+  // circuit, see entity.py's create_description) - a second heating circuit or boiler would share the first one's keys, so
+  // this preset only resolves the first of each (auto_circuits: false); a multi-circuit installation needs the device-id
+  // based resolution bosch_buderus_heating has (hfcPointT).
+  solarfocus: {
+    name: 'Solarfocus (home-assistant-solarfocus)',
+    tested: true,
+    auto_circuits: false,
+    detect: (ctx) => (ctx.key('solarfocus', 'sensor', 'hp_vampair_state') ? '' : undefined),
+    entities: (p, i, ctx) => {
+      const s = (tk) => ctx.key('solarfocus', 'sensor', tk);
+      const b = (tk) => ctx.key('solarfocus', 'binary_sensor', tk);
+      return {
+        // vampair_state is the controller's single combined status register; mode drives the animation, status the text.
+        mode: s('hp_vampair_state'),
+        status: s('hp_vampair_state'),
+        power: s('hp_electrical_power'),
+        heat: s('hp_thermal_power_heating'),
+        flow: s('hp_supply_temperature'),
+        return: s('hp_return_temperature'),
+        volume: s('hp_flow_rate'),
+        outdoor: s('hp_outdoor_temperature'),
+        defrost: b('hp_defrost_active'),
+        // On while the heat pump charges the boiler (vampair_state 2, "Heating mode, Drinking water buffer") - confirmed
+        // against a live installation (hp_boiler_charge "on" coincides with vampair_state "2").
+        valve: b('hp_boiler_charge'),
+        compressor_speed: s('hp_compressor_speed'),
+        energy_total: s('hp_electrical_energy_total'),
+        heat_total: s('hp_thermal_energy_total'),
+        dhw_top: ctx.key('solarfocus', 'water_heater', 'bo_domestic_hot_water'),
+        dhw_target: ctx.key('solarfocus', 'water_heater', 'bo_domestic_hot_water'),
+        dhw_mode: s('bo_state'),
+        circulation: s('bo_circulation'),
+        buffer_top: s('bu_top_temperature'),
+        buffer_bottom: s('bu_bottom_temperature'),
+        // bu_state is the buffer's operating state (charging/standby/...); bu_mode is only the Always-On/Off/Time-trigger
+        // schedule setting and does not fit this role.
+        buffer_mode: s('bu_state'),
+        solar_collector: s('so_collector_temperature_1'),
+        hc_mode: ctx.key('solarfocus', 'select', 'hc_heating_mode'),
+        hc_pump: b('hc_circulator_pump'),
+        hc_mixer: s('hc_mixer_valve'),
+        room: s('hc_room_temperature'),
+        room_target: ctx.key('solarfocus', 'number', 'hc_target_room_temperature'),
+      };
+    },
+    // hp_vampair_state (the integration's translations/en.json): 0 standby, 1 heating, 2 heating mode / drinking water
+    // buffer, 3 cooling, 4 manual operation, 5 EVU lock active, 6 outside time window (off), 7 outdoor temperature lock
+    // (off), 8 electrical booster heater active, 9 external boiler active (heat pump off), 10 cooling demand, 11
+    // performance set manually, 12 heat pump off. Confirmed against a live installation: state 2 coincides with
+    // hp_boiler_charge "on".
+    mode_map: {
+      0: 'idle', 1: 'heating', 2: 'dhw', 3: 'cooling', 4: 'heating', 5: 'blocked', 6: 'off', 7: 'off',
+      8: 'heating', 9: 'off', 10: 'cooling', 11: 'heating', 12: 'off',
+    },
+    // bu_state (the integration's translations/en.json): the buffer's operating state. Chimney-sweeper, heat-dissipation
+    // and pump-test-run states are left unmapped (rare/maintenance, no clear card equivalent).
+    buffer_mode_map: { 1: 'idle', 2: 'heating', 3: 'frost', 7: 'dhw' },
+    // bo_state; sensor-fault codes and rare maintenance states (chimney sweeper, block protection, disconnection) are left
+    // unmapped.
+    dhw_mode_map: { 1: 'idle', 2: 'dhw', 3: 'frost', 5: 'legionella', 9: 'dhw' },
+    // hc_heating_mode is a configured scope (which modes the circuit may run), not a live status; "Heating + Cooling" has
+    // no single target state and is mapped to heating, the common case.
+    hc_mode_map: { 0: 'heating', 1: 'cooling', 2: 'heating' },
+  },
+
   // Vaillant aroTHERM via myPyllant (HACS). Names are fixed English strings prefixed with the
   // home name, so entity ids follow sensor.<home>_…; indices start at 0 (circuit_0, domestic_hot_water_0).
   vaillant: {

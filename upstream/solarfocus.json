@@ -1,0 +1,35 @@
+{
+  "preset": "solarfocus",
+  "reviewed": {
+    "date": "2026-12-08",
+    "at": "2026-12-08T14:34:41Z",
+    "version": "7.2.0",
+    "note": "7.2.0: initial solarfocus preset. Entity keys from the integration source, mode maps and the hc_setpoint/hc_curve_offset gaps confirmed against a live VampAir air-to-water heat pump installation and its controller display (#none yet)."
+  },
+  "unmapped": {
+    "hc_flow": "No heating-circuit-side flow sensor over Modbus; only the heat pump's own supply temperature (mapped as flow) is exposed.",
+    "hc_return": "No heating-circuit-side return sensor over Modbus; only the heat pump's own return temperature (mapped as return) is exposed.",
+    "hc_setpoint": "The manual override register (hc_target_supply_temperature) reads 0 under heating-curve control without a room sensor; the real computed setpoint (confirmed 44 degC on the controller's own heating-curve screen) is not exposed via Modbus.",
+    "hc_curve_offset": "The heating curve's night-setback offset ('Absenkung') is a local controller parameter, not exposed via Modbus (confirmed on the controller's heating-curve screen).",
+    "fan_speed": "Fan speed and power are shown on the controller's refrigerant-circuit screen but not exposed via Modbus or the integration.",
+    "evap_temp": "Evaporator temperature and superheat are shown on the controller's refrigerant-circuit screen but not exposed via Modbus or the integration.",
+    "cond_temp": "Condenser temperature is shown on the controller's refrigerant-circuit screen but not exposed via Modbus or the integration.",
+    "suction_temp": "Suction-gas and hot-gas temperatures, and the suction/discharge pressures, are not exposed via Modbus or the integration."
+  },
+  "sources": [
+    {
+      "repo": "LavermanJJ/home-assistant-solarfocus",
+      "branch": "main",
+      "paths": [
+        "custom_components/solarfocus/const.py",
+        "custom_components/solarfocus/entity.py",
+        "custom_components/solarfocus/sensor.py",
+        "custom_components/solarfocus/binary_sensor.py",
+        "custom_components/solarfocus/select.py",
+        "custom_components/solarfocus/number.py",
+        "custom_components/solarfocus/water_heater.py",
+        "custom_components/solarfocus/translations/en.json"
+      ]
+    }
+  ]
+}

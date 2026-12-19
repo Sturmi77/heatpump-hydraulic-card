@@ -1,0 +1,1 @@
+- Add a `solarfocus` preset for the home-assistant-solarfocus integration (VampAir, Therminator, Pellet Elegance, Ecotop).
