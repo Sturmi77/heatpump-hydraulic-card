@@ -1852,6 +1852,41 @@
       { 'sensor.x_water_pressure': { platform: 'other' }, 'binary_sensor.x_compressor': { platform: 'other' } }), 'LG: a water pressure sensor of another platform is not LG');
   }
   {
+    // i-regul (SAPAC) through crapitouille/ha-iregul_sapac: French names from the controller, no translation keys, no operating mode.
+    const setup = setups.find((s) => s.config.preset === 'iregul');
+    const p = 'pompe_a_chaleur_123456';
+    const hass = (scen, changes = {}) => hassOf(toStates({ ...setup.states(scen), ...changes }), setup.registry);
+    check(C.getStubConfig(hass('heat')).preset === 'iregul', `i-regul is detected (${JSON.stringify(C.getStubConfig(hass('heat')))})`);
+    const r = C._resolve({ preset: 'iregul' }, hass('heat')); const e = r.entities;
+    check(r.ready && r.prefix === p && !e.mode && e.flow === `sensor.${p}_temperature_depart_condenseur` && e.return === `sensor.${p}_temperature_retour_condenseur`
+      && e.valve === `binary_sensor.${p}_eau_chaude_sanitaire` && e.primary_pump_state === `binary_sensor.${p}_circulateur_technique`
+      && e.dhw_target === `water_heater.${p}_ecs1` && e.hc_setpoint === `sensor.${p}_consigne_calculee_zone_11`, `i-regul core entities (${r.prefix} / ${e.flow})`);
+    check(JSON.stringify(r.sums.energy_total) === JSON.stringify([`sensor.${p}_conso_total_t1`, `sensor.${p}_conso_total_t2`]), `i-regul: the tariffs that exist add up (${JSON.stringify(r.sums.energy_total)})`);
+    const findings = C._checks({ preset: 'iregul' }, hass('heat'), r).map((f) => `${f.key}:${f.code}`);
+    check(!findings.length, `i-regul: the mapping passes the plausibility checks (${findings.join(', ')})`);
+    for (const [scen, want] of [['heat', 'heating'], ['dhw', 'dhw'], ['defrost', 'defrost'], ['idle', 'idle']]) {
+      const card = mount(setup.config, hass(scen)); await wait(20);
+      check(ok(card) && card._flowModel().hp === want, `i-regul: ${scen} is ${want} (${card._flowModel().hp})`);
+      check(card.shadowRoot.getElementById('chip-err').classList.contains('on') === (scen === 'idle'), `i-regul: the active alarm shows the error chip, the last alarm does not (${scen})`);
+      card.remove();
+    }
+    // The reversing valve is also on while the unit cools: with cooling authorised it says nothing about a defrost.
+    const cool = C._resolve({ preset: 'iregul' }, hass('defrost', { [`switch.${p}_autorisation_rafraichissement`]: 'on' })).entities;
+    check(e.defrost === `binary_sensor.${p}_vanne_inversion` && !cool.defrost, `i-regul: the reversing valve is a defrost only without cooling (${cool.defrost})`);
+    // Probes connected the wrong way round: flow and return swapped by hand, the negative heat of the controller left out.
+    const swapped = { [`sensor.${p}_temperature_depart_condenseur`]: ['45.6', '°C'], [`sensor.${p}_temperature_retour_condenseur`]: ['49.3', '°C'], [`sensor.${p}_puissance_calorifique`]: ['-8.2208', 'kW'] };
+    const fix = { ...setup.config, entities: { flow: `sensor.${p}_temperature_retour_condenseur`, return: `sensor.${p}_temperature_depart_condenseur`, heat: null } };
+    const card = mount(fix, hass('heat', swapped)); await wait(20);
+    const text = card.shadowRoot.getElementById('svg').textContent;
+    check(/9\.8/.test(text) && !/-8\.2/.test(text) && /2\.3|2\.4/.test(card.shadowRoot.textContent), 'i-regul: with swapped probes the heat comes from flow rate and spread (9.8 kW, COP 2.3)');
+    card.remove();
+    // An area in front of the device name (sensor.house_pompe_a_chaleur_…) belongs to the slug.
+    const house = Object.fromEntries(Object.entries(setup.states('heat')).map(([id, v]) => [id.replace('.pompe', '.house_pompe'), v]));
+    const rc = C._resolve({ preset: 'iregul' }, hassOf(toStates(house), Object.fromEntries(Object.keys(house).map((id) => [id, { platform: 'iregul' }]))));
+    check(rc.ready && rc.prefix === `house_${p}`, `i-regul: an area prefix is part of the slug (${rc.prefix})`);
+    check(!detects('iregul', { 'sensor.x_temperature_depart_condenseur': '40' }, { 'sensor.x_temperature_depart_condenseur': { platform: 'other' } }), 'i-regul: a sensor of another platform is not i-regul');
+  }
+  {
     // #634: flexoTHERM (HMU00) with VRC 700 through vaillant-ebus (cmarqu). Entities by translation key (platform vaillant_ebus);
     // circuits and zones share one key, the number stands in the name.
     const states = {}; const registry = {};
@@ -5282,7 +5317,7 @@
     // Automatic drawing per preset, as listed under "Outdoor-unit style coverage" in docs/CONFIGURATION.md (#151). A new preset needs an entry here.
     const unitOf = { lambda: 'lambda', vicare: 'viessmann', open3e: 'viessmann', vaillant: 'vaillant', ebusd: 'vaillant', emsesp: 'bosch', bosch_buderus_heating: 'bosch',
       heishamon: 'panasonic', samsung: 'samsung', wolf: 'wolf', kronoterm: 'kronoterm', luxtronik: 'alpha_innotec', stiebel_isg: 'stiebel', espaltherma: 'generic', ehs_sentinel: 'samsung', airahome: 'generic', nibe: 'generic', thz: 'generic',
-      lg_thermav: 'generic', arotherm_ebusd: 'vaillant', vaillant_ebus: 'vaillant', daikin_altherma4: 'generic', solarfocus: 'generic' };
+      lg_thermav: 'generic', arotherm_ebusd: 'vaillant', vaillant_ebus: 'vaillant', daikin_altherma4: 'generic', solarfocus: 'generic', iregul: 'generic' };
     const unitWrong = Object.keys(HFC_PRESETS).filter((p) => (HFC_PRESETS[p].unit_style || 'generic') !== unitOf[p]);
     check(!unitWrong.length, `every preset selects the outdoor-unit drawing the docs list (${unitWrong.join(', ') || 'all match'})`);
     check(Object.values(unitOf).every((s) => HFC_UNIT_STYLES.includes(s)), 'the expected drawings are valid unit_style values');
@@ -6979,7 +7014,7 @@
     card = await mountSetup('Kronoterm ADAPT');
     check(!!q(card, 'circle.pump[cx="720"]'), 'Kronoterm: the loop pump stays in the circuit next to the primary pump');
     card.remove();
-    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,daikin_altherma4,ehs_sentinel,espaltherma,heishamon,kronoterm,lg_thermav,nibe,samsung', 'presets with a primary pump: Aira, Daikin Altherma 4, EHS Sentinel, ESPAltherma, HeishaMon, Kronoterm, LG Therma V, NIBE, Samsung');
+    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,daikin_altherma4,ehs_sentinel,espaltherma,heishamon,iregul,kronoterm,lg_thermav,nibe,samsung', 'presets with a primary pump: Aira, Daikin Altherma 4, EHS Sentinel, ESPAltherma, HeishaMon, i-regul, Kronoterm, LG Therma V, NIBE, Samsung');
   }
 
   // 18p. hot-water standby loss (#32): cool-down in K/h only in verified standby windows, charging and draw-off excluded
