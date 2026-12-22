@@ -1471,4 +1471,53 @@ setups.push({
   },
 });
 
+// SAPAC heat pump with an i-regul controller through "WattKeeper - i-regul": French entity names from the controller, a buffer, one
+// circuit, electric backup. Entity names as on a real installation (integration 0.1.8), with another serial number. The heating values are
+// close to that installation; the other scenarios and the second tariff (T2) are synthetic.
+const iregulId = (domain, name) => `${domain}.pompe_a_chaleur_123456_${name}`;
+const iregulStates = (s) => {
+  const pick = (o) => o[s]; const on = (...list) => (list.includes(s) ? 'on' : 'off');
+  const kwh = (state) => ({ state, attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } });
+  const h = (state) => ({ state, attributes: { unit_of_measurement: 'h', state_class: 'total_increasing' } });
+  const sensors = {
+    etat: s === 'idle' ? "pompe à chaleur à l'arrêt" : 'pompe à chaleur en marche', derniere_alarme: 'T° condenseur minimum',
+    temperature_depart_condenseur: [pick({ heat: '49.2', dhw: '53.1', defrost: '27.0', idle: '38.0' }), '°C'],
+    temperature_retour_condenseur: [pick({ heat: '45.6', dhw: '49.3', defrost: '33.6', idle: '37.8' }), '°C'],
+    temperature_exterieure: ['-0.4', '°C'], temperature_ecs: ['47.9', '°C'], temperature_recirculation_ecs: ['29.0', '°C'],
+    temperature_ballon_tampon: ['46.4', '°C'], temperature_ballon_technique: ['46.3', '°C'],
+    debit_chauffage: [s === 'idle' ? '0' : '37.8', 'L/min'],
+    puissance_absorbee: [pick({ heat: '4156.667', dhw: '4325', defrost: '2180.83', idle: '0' }), 'W'],
+    puissance_calorifique: [pick({ heat: '10.8486', dhw: '11.3778', defrost: '-16.1406', idle: '0' }), 'kW'],
+    puissance_accessoires: [pick({ heat: '12420', dhw: '300', defrost: '60', idle: '60' }), 'W'],
+    vitesse_compresseur: pick({ heat: '149', dhw: '150', defrost: '90', idle: '0' }), detendeur: ['480', 'steps'], surchauffe: ['5.79', '°C'],
+    temperature_evaporation: ['-15.79', '°C'], temperature_condensation: ['46.66', '°C'], basse_pression: ['3.61', 'bar'], haute_pression: ['27.27', 'bar'],
+    nombre_demarrages: { state: '4450', attributes: { state_class: 'total_increasing' } },
+    conso_total_t1: kwh('6476.8'), conso_total_t2: kwh('1200.0'), conso_chauffage_t1: kwh('1468.0'), conso_ecs_t1: kwh('1932.3'), conso_degivrage_t1: kwh('31.7'),
+    conso_compteur_1_t1: kwh('1048.7'),
+    heures_total_t1: h('4723.0'), heures_chauffage_t1: h('2267.3'), heures_ecs_t1: h('1532.0'), heures_degivrage_t1: h('43.9'), heures_appoint_t1: h('44.8'),
+    consigne_calculee_zone_11: ['52', '°C'],
+  };
+  const binaries = {
+    compresseur: on('heat', 'dhw', 'defrost'), capteur: on('heat', 'dhw'), vanne_inversion: on('defrost'), eau_chaude_sanitaire: on('dhw'),
+    circulateur_technique: on('heat', 'dhw', 'defrost'), circulateur_ballon_tampon: on('heat'), circulateur_zone_1: on('heat', 'dhw'),
+    appoint_chauffage: on('heat'), appoint_ecs: 'off', recirculation_ecs: 'on', alarme: on('idle'), pas_d_alarme: on('heat', 'dhw', 'defrost'),
+  };
+  return {
+    ...Object.fromEntries(Object.entries(sensors).map(([k, v]) => [iregulId('sensor', k), v])),
+    ...Object.fromEntries(Object.entries(binaries).map(([k, v]) => [iregulId('binary_sensor', k), v])),
+    [iregulId('switch', 'autorisation_chauffage')]: { state: 'on', attributes: { friendly_name: 'Autorisation chauffage' } },
+    [iregulId('switch', 'autorisation_rafraichissement')]: { state: 'off', attributes: { friendly_name: 'Autorisation rafraîchissement' } },
+    [iregulId('water_heater', 'ecs1')]: { state: 'auto', attributes: { current_temperature: 47.9, temperature: 54, min_temp: 5, max_temp: 57,
+      operation_list: ['auto', 'performance', 'eco', 'hors_gel', 'off'], friendly_name: 'ECS1' } },
+    [iregulId('climate', 'chauffage')]: { state: 'auto', attributes: { current_temperature: null, temperature: 21, min_temp: 5, max_temp: 30,
+      hvac_modes: ['auto', 'off'], preset_modes: ['auto', 'comfort', 'eco', 'away'], friendly_name: 'Chauffage' } },
+  };
+};
+setups.push({
+  name: 'SAPAC (i-regul)', sub: 'WattKeeper - i-regul integration, French entity ids, buffer, one radiator circuit, electric backup',
+  config: { preset: 'iregul', title: 'SAPAC', hc_type: 'radiator', compressor_speed_max: 150 },
+  registry: regOf(iregulStates, 'iregul'),
+  states: iregulStates,
+});
+
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];
