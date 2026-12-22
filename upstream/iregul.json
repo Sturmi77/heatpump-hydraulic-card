@@ -1,0 +1,28 @@
+{
+  "preset": "iregul",
+  "reviewed": {
+    "date": "2026-12-22",
+    "version": "0.1.8",
+    "note": "Built from ha-iregul_sapac main (22 October 2026): sensor.py, binary_sensor.py, climate.py, water_heater.py, switch.py and the sample frames in tests/fixtures; checked against the entity ids and states of one installation with 0.1.8."
+  },
+  "unmapped": {
+    "hc_flow": "The integration reports no flow temperature per zone, only the heat pump and the buffer.",
+    "hc_return": "No return temperature per zone.",
+    "room": "Zones follow the heating curve and have no room sensor by default."
+  },
+  "sources": [
+    {
+      "repo": "crapitouille/ha-iregul_sapac",
+      "branch": "main",
+      "paths": [
+        "custom_components/iregul/sensor.py",
+        "custom_components/iregul/binary_sensor.py",
+        "custom_components/iregul/climate.py",
+        "custom_components/iregul/water_heater.py",
+        "custom_components/iregul/switch.py",
+        "custom_components/iregul/const.py",
+        "custom_components/iregul/coordinator.py"
+      ]
+    }
+  ]
+}
