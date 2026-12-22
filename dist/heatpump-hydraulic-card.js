@@ -2560,7 +2560,86 @@ const HFC_PRESETS = {
     mode_map: { OFF: 'idle', HEAT: 'heating', 'HOT WATER': 'dhw', TRANSFER: 'dhw', POOL: 'heating', 'POOL 2': 'heating', COOLING: 'cooling' },
     program_map: { ACTIVE: 'holiday', INACTIVE: 'none' },
   },
+
+  // Heat pumps with an i-regul controller (SAPAC Mistral and others) through "WattKeeper - i-regul" (crapitouille/ha-iregul_sapac,
+  // HACS, domain iregul). The names come from the controller, always in French, and there are no translation keys: the ids are the
+  // device slug plus the name. The slug is read from the condenser flow sensor, so an area prefix or a renamed device works.
+  // The integration has no operating mode: the state text only says that the heat pump runs. Compressor, hot water output and
+  // reversing valve give the mode, as the card does for every integration without `mode`.
+  iregul: {
+    name: 'i-regul (SAPAC)',
+    // The technical circulator (O@100) runs with the compressor for hot water, heating and cooling; the buffer circulator (O@60) does not.
+    primary_pump: true,
+    detect: (ctx) => {
+      const re = /^sensor\.(.+)_temperature_depart_condenseur$/;
+      const id = ctx.match(re, 'iregul');
+      return id && id.match(re)[1];
+    },
+    entities: (p, i, ctx) => {
+      const s = (name) => `sensor.${p}_${name}`;
+      const b = (name) => `binary_sensor.${p}_${name}`;
+      const has = (id) => (ctx.state(id) === undefined ? undefined : id);
+      const n = i.hc;
+      return {
+        status: s('etat'),
+        compressor: b('compresseur'),
+        compressor_speed: s('vitesse_compresseur'),
+        // The source output (O@8, "Capteur") is the fan of an air unit; it stops during a defrost.
+        fan_speed: b('capteur'),
+        // The reversing valve (O@10) is on during a defrost, but also for the whole time the unit cools. It tells a defrost only
+        // while cooling is not authorised.
+        defrost: ctx.state(`switch.${p}_autorisation_rafraichissement`) === 'off' ? b('vanne_inversion') : undefined,
+        // O@1: on exactly while the heat pump charges the hot-water tank.
+        valve: b('eau_chaude_sanitaire'),
+        power: s('puissance_absorbee'),
+        heat: s('puissance_calorifique'),
+        flow: s('temperature_depart_condenseur'),
+        return: s('temperature_retour_condenseur'),
+        volume: s('debit_chauffage'),
+        primary_pump_state: b('circulateur_technique'),
+        outdoor: s('temperature_exterieure'),
+        heater: b('appoint_chauffage'),
+        dhw_top: s('temperature_ecs'),
+        dhw_target: `water_heater.${p}_ecs1`,
+        dhw_heater: b('appoint_ecs'),
+        circulation: has(b('recirculation_ecs')),
+        buffer_top: has(s('temperature_ballon_tampon')),
+        // Zones 11 to 30 of the controller are circuits 1 to 20. The calculated water target is disabled in the integration by default.
+        hc_pump: b(`circulateur_zone_${n}`),
+        hc_setpoint: has(s(`consigne_calculee_zone_${10 + n}`)),
+        energy_total: hfcIregulTariffs(ctx, p, 'conso_total'),
+        hours: s('heures_total_t1'),
+        aux_hours: s('heures_appoint_t1'),
+        starts_total: s('nombre_demarrages'),
+        evap_temp: s('temperature_evaporation'),
+        cond_temp: s('temperature_condensation'),
+        low_pressure: s('basse_pression'),
+        high_pressure: s('haute_pression'),
+        eev: s('detendeur'),
+        superheat: s('surchauffe'),
+      };
+    },
+    // Counters per use, one per electricity tariff. The electric backup is not part of them.
+    tiles: (p, i, ctx) => {
+      const t = (name) => ({ total: hfcIregulTariffs(ctx, p, name) });
+      return {
+        energy_heating: t('conso_chauffage'), energy_dhw: t('conso_ecs'), energy_cooling: t('conso_rafraichissement'), energy_defrost: t('conso_degivrage'),
+        hours: t('heures_total'), hours_heating: t('heures_chauffage'), hours_dhw: t('heures_ecs'), hours_defrost: t('heures_degivrage'),
+        aux_hours: t('heures_appoint'), starts: { total: `sensor.${p}_nombre_demarrages` },
+      };
+    },
+    // The active alarm. "Dernière alarme" keeps the last code after a reset, so it is a detail and no error.
+    errors: (p) => [`binary_sensor.${p}_alarme`],
+    controls: (p, i, ctx) => [`climate.${p}_chauffage`, `water_heater.${p}_ecs1`, `switch.${p}_autorisation_chauffage`].filter((id) => ctx.ids.includes(id)),
+    details: (p, i, ctx) => ['derniere_alarme', 'temperature_ballon_technique', 'temperature_recirculation_ecs', 'puissance_accessoires']
+      .map((name) => `sensor.${p}_${name}`).filter((id) => ctx.ids.includes(id)),
+  },
 };
+
+// One counter of the i-regul controller over its electricity tariffs. T2 and T3 are disabled in the integration by default.
+function hfcIregulTariffs(ctx, p, name) {
+  return { sum: ['t1', 't2', 't3'].map((t) => `sensor.${p}_${name}_${t}`).filter((id) => ctx.state(id) !== undefined) };
+}
 
 // One of these devices is a NIBE F370 or F470 (#253): the condenser is a coil in the water jacket around the hot-water tank, so no
 // water line leaves the heat pump (installer manual IHB EN 2340-1, system diagram). The other F models have a normal flow line. The
@@ -8781,8 +8860,8 @@ class HeatpumpFlowCard extends HTMLElement {
       if (periods.length > 1) steps.add(key);
       periods.forEach((p) => {
         options.push({ value: periods.length === 1 ? key : `${key}:${p}`, label: probe._tileLabel(key, p, I) });
-        const id = probe._tileSource(key, p)?.id;
-        if (id) shown.add(id);
+        // A counter that is a sum (one per tariff or unit) shows every member of it.
+        hfcSourceParts(probe._tileSource(key, p)).forEach((part) => { if (part?.id) shown.add(part.id); });
       });
     });
     // Card values (#481), each named with its component or heating circuit; a value that a catalog tile shows is not offered twice.
