@@ -23,8 +23,10 @@ What you get:
 - the precise flow and return of the primary circuit, the primary flow rate, the primary pump
 - the air inlet temperature as the source, the outdoor temperature the controller displays
 - the power of the outdoor unit plus the hydraulic station, so the backup heater counts in; the heat output the integration calculates from flow rate and spread
+- the power of the hydraulic station alone (`vwzio_electric_power`) as `indoor_unit_power`: with `indoor_unit: true` the card draws the station as a frame around the diverter valve and the backup heater and shows this power in it (#173). The building circuit pump is in the outdoor unit, not in the station, so the preset draws it between the heat pump and the frame (`indoor_unit_pump: false`). The heat pump block keeps the sum above.
 - the backup heater from its own power sensor `backup_heater_power` (W). The integration creates it as a diagnostic entity that is disabled by default: enable it in Home Assistant to see the heater. The power of the hydraulic station is not used for this, because it reads the heater's standby of about 40 W all the time (#547).
 - the hot-water tank, its target (number, else the water heater), the hot-water mode and the circulation schedule (calendar)
+- the controller's own storage probes (integration 1.5.0 or newer): `hwc_storage_temp_bottom` as `dhw_bottom`, `hc_storage_temp_top` and `hc_storage_temp_bottom` as `buffer_top` and `buffer_bottom`. The integration creates them disabled and enables each one once it reads a temperature; the card maps a probe only while it reads one, so an installation without a buffer probe draws no buffer. With `storage: auto` a reading buffer probe draws a parallel buffer; set `storage` if yours is a series buffer.
 - the one-time hot-water charge (`dhw_boost_switch`, `dhw_once`) and the away mode (`holiday_mode_switch`, `program`: on is holiday)
 - heating circuit 1: flow, target flow, pump and mixer movement; zone 1: room temperature, target and humidity
 - system pressure, solar collector and solar pump
@@ -39,7 +41,8 @@ What you get:
 ## Not mapped
 
 - **Diverter valve:** no entity. `setmode_hc_mode` is the mode the controller requests (`auto`, `off`, `heat`, `water`), not the valve position; hot water comes from the status code.
-- **Buffer and lower tank sensor:** the VR 70 sensors S1 to S6 sit where the installer wired them. Map the one in your buffer as `buffer_top` and the one at the tank bottom as `dhw_bottom`.
+- **VR 70 sensors:** S1 to S6 sit where the installer wired them. Without the controller's own storage probes (above), map the one in your buffer as `buffer_top` and the one at the tank bottom as `dhw_bottom`.
+- **System flow (`system_flow_temp`):** the flow behind a hydraulic separator; the card has no key of its own for it.
 - **Circuit return:** the controller reports no measured return per circuit.
 - **Today's energy and starts:** the integration has lifetime counters only. The tiles take today, month and year from the long-term statistics of the totals; a utility meter of your own can be mapped as `energy_today` or `starts_today`.
 - **Heat total and total COP:** the integration counts heat per use only (`energy_thermal_hc`, `energy_thermal_hwc`), and `heat_total` and the heat tile read one counter each. They show as the tiles heat heating and heat hot water, with the integration's COP per use. A template sensor of your own that adds both counters (state class `total_increasing`) can be mapped as `heat_total`.

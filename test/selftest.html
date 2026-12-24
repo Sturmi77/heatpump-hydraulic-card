@@ -1767,6 +1767,17 @@
     delete states[`sensor.${ir}_domestic_hot_water_upper_temperature`]; states[`sensor.${ir}_domestic_hot_water_temperature`].state = 'unavailable';
     const noTank = C._resolve({ preset: 'daikin_altherma4' }, hass()).entities;
     check(!noTank.dhw_top && !noTank.dhw_target && !noTank.dhw_once, 'Daikin: no tank while its sensors read nothing');
+    // Integration 0.8.0 (joklee/ha_daikin_altherma4_modbus#129): the totals with the backup heater, the pair of its system CoP. Only
+    // both together replace the heat pump's power and heat, so the COP never divides one scope by the other.
+    const en = 'sensor.hwr_daikin_altherma_4_enhanced';
+    add(`${en}_electrical_power_total`, 'electrical_power_total', '2315', 'W');
+    const half = C._resolve({ preset: 'daikin_altherma4' }, hass()).entities;
+    check(half.power === `sensor.${ir}_heat_pump_power_consumption` && half.heat === `${en}_thermal_heat_output`,
+      `Daikin: one total alone keeps the heat pump's power and heat (${half.power} / ${half.heat})`);
+    add(`${en}_thermal_heat_output_total`, 'thermal_heat_output_total', '3912', 'W');
+    const both = C._resolve({ preset: 'daikin_altherma4' }, hass()).entities;
+    check(both.power === `${en}_electrical_power_total` && both.heat === `${en}_thermal_heat_output_total`,
+      `Daikin 0.8.0: electricity and heat with the backup heater as power and heat (${both.power} / ${both.heat})`);
   }
   {
     // #525: LG Therma V R290 (HM071HF) with ha-lg-thermav-modbus while heating. Fixed English entity names without translation keys:
@@ -1873,6 +1884,19 @@
     // The reversing valve is also on while the unit cools: with cooling authorised it says nothing about a defrost.
     const cool = C._resolve({ preset: 'iregul' }, hass('defrost', { [`switch.${p}_autorisation_rafraichissement`]: 'on' })).entities;
     check(e.defrost === `binary_sensor.${p}_vanne_inversion` && !cool.defrost, `i-regul: the reversing valve is a defrost only without cooling (${cool.defrost})`);
+    // The mapping follows the cooling switch on a card that is already drawn, in both directions and from an unavailable switch.
+    {
+      const at = (state) => hass('defrost', { [`switch.${p}_autorisation_rafraichissement`]: state });
+      const live = mount(setup.config, at('off')); await wait(20);
+      const seen = [live._flowModel().hp];
+      for (const state of ['on', 'off']) { live.hass = at(state); await wait(20); seen.push(live._flowModel().hp); }
+      live.remove();
+      check(seen[0] === 'defrost' && seen[1] !== 'defrost' && seen[2] === 'defrost', `i-regul: the defrost follows the cooling switch after the build (${seen.join(' / ')})`);
+      const late = mount(setup.config, at('unavailable')); await wait(20);
+      const before = late._flowModel().hp; late.hass = at('off'); await wait(20);
+      check(before !== 'defrost' && late._flowModel().hp === 'defrost', `i-regul: a cooling switch that was unavailable at the build is read once it is back (${before} / ${late._flowModel().hp})`);
+      late.remove();
+    }
     // Probes connected the wrong way round: flow and return swapped by hand, the negative heat of the controller left out.
     const swapped = { [`sensor.${p}_temperature_depart_condenseur`]: ['45.6', '°C'], [`sensor.${p}_temperature_retour_condenseur`]: ['49.3', '°C'], [`sensor.${p}_puissance_calorifique`]: ['-8.2208', 'kW'] };
     const fix = { ...setup.config, entities: { flow: `sensor.${p}_temperature_retour_condenseur`, return: `sensor.${p}_temperature_depart_condenseur`, heat: null } };
@@ -2090,6 +2114,7 @@
     check(JSON.stringify(r.sums.power) === JSON.stringify([`sensor.${ou}_elektrische_leistungsaufnahme`, `sensor.${st}_momentane_elektrische_leistung_hydraulikstation`])
       && e.heater === `sensor.${st}_leistung_zusatzheizung`,
     `aroTHERM: power is outdoor unit plus hydraulic station, the heater is its own power sensor (${JSON.stringify(r.sums.power)} / ${e.heater})`);
+    check(e.indoor_unit_power === `sensor.${st}_momentane_elektrische_leistung_hydraulikstation`, `#173: the hydraulic station's own power is indoor_unit_power (${e.indoor_unit_power})`);
     check(e.dhw_top === `sensor.${ctl}_warmwasserspeicher_temperatur_fuhler_sp1` && e.dhw_target === `number.${ctl}_warmwasser_solltemperatur`
       && e.dhw_mode === `select.${ctl}_warmwasserbetriebsart` && e.circulation === `calendar.${ctl}_zirkulation`
       && e.hc_flow === `sensor.${ctl}_vorlauftemperatur_heizkreis_1` && e.hc_setpoint === `sensor.${ctl}_effektive_vorlauf_solltemperatur_heizkreis_1`
@@ -2116,6 +2141,21 @@
     set(`sensor.${ou}_drehzahl_lufter_2`, '410'); twoFans.hass = hass(); await wait(5);
     check(fanOn('fan2'), 'aroTHERM: the second fan turns from its own speed');
     twoFans.remove(); delete states[`sensor.${ou}_drehzahl_lufter_2`]; delete registry[`sensor.${ou}_drehzahl_lufter_2`];
+    // Integration 1.5.0 (R91g/arotherm-genia-ebusd 34fe04b): the controller's storage probes, disabled until they read. A probe
+    // without a temperature (an unconnected one reports none) draws no buffer; a reading one is the buffer or the tank bottom.
+    const probes = [[`sensor.${ctl}_pufferspeicher_temperatur_oben`, 'hc_storage_temp_top', 'buffer_top', '41.5'],
+      [`sensor.${ctl}_pufferspeicher_temperatur_unten`, 'hc_storage_temp_bottom', 'buffer_bottom', '33.0'],
+      [`sensor.${ctl}_warmwasserspeicher_temperatur_unten`, 'hwc_storage_temp_bottom', 'dhw_bottom', '39.5']];
+    probes.forEach(([id, tk]) => add(id, tk, 'unknown', '°C'));
+    const silent = C._resolve({ preset: 'arotherm_ebusd' }, hass()).entities;
+    check(probes.every(([, , key]) => !silent[key]), `aroTHERM: storage probes without a temperature draw no buffer and no tank bottom (${silent.buffer_top})`);
+    probes.forEach(([id, , , v]) => set(id, v));
+    const read = C._resolve({ preset: 'arotherm_ebusd' }, hass()).entities;
+    check(probes.every(([id, , key]) => read[key] === id), `aroTHERM: reading storage probes are buffer top and bottom and the tank bottom (${probes.map(([, , key]) => read[key]).join(' / ')})`);
+    const buffered = mount({ preset: 'arotherm_ebusd' }, hass()); await wait(20);
+    const bufTop = buffered.shadowRoot.getElementById('t-buf-top')?.textContent;
+    check(bufTop === '41.5 °C', `aroTHERM: storage auto draws the buffer of a reading probe (${bufTop})`);
+    buffered.remove(); probes.forEach(([id]) => { delete states[id]; delete registry[id]; });
     check(e.liquid_temp === `sensor.${ou}_kondensator_flussigkeitsaustrittstemperatur` && e.dhw_once === `switch.${ctl}_einmalige_warmwasserladung`
       && e.program === `switch.${ctl}_abwesenheitsmodus`
       && r.presetControls.join() === [`select.${ctl}_betriebsart_zone_1`, `select.${ctl}_warmwasserbetriebsart`, `number.${ctl}_warmwasser_solltemperatur`,
@@ -5239,7 +5279,7 @@
     const draw = async (setup, scen, cfg = {}) => {
       const c = mount({ ...setup.config, ...cfg }, hassOf(toStates(setup.states(scen)), setup.registry || {}, setup.energy, setup)); await wait(20);
       const q = (sel) => c.shadowRoot.querySelectorAll(sel).length;
-      const out = { lam: q('.lam-body'), vai: q('.vai-body'), pana: q('.pana-body'), vies: q('.vies-body'), bosch: q('.bosch-body'), sd: q('.sd-body'), samsung: q('.sam-body'), wolf: q('.wolf-body'), kro: q('.kro-body'), ait: q('.ait-body'), stb: q('.stb-body'), vpro: q('.vpro-body'), proFan: c.shadowRoot.getElementById('fan')?.classList.contains('vpro-fan'), ring: q('.fan-ring'), fans: q('.fan'), snows: q('.snow'), fan2on: c.shadowRoot.getElementById('fan2')?.classList.contains('on'), snow2on: c.shadowRoot.getElementById('snow2')?.classList.contains('on'),
+      const out = { lam: q('.lam-body'), vai: q('.vai-body'), pana: q('.pana-body'), panal: q('.panal-body'), vies: q('.vies-body'), bosch: q('.bosch-body'), sd: q('.sd-body'), samsung: q('.sam-body'), wolf: q('.wolf-body'), kro: q('.kro-body'), ait: q('.ait-body'), stb: q('.stb-body'), vpro: q('.vpro-body'), vam: q('.vam-body'), proFan: c.shadowRoot.getElementById('fan')?.classList.contains('vpro-fan'), ring: q('.fan-ring'), fans: q('.fan'), snows: q('.snow'), fan2on: c.shadowRoot.getElementById('fan2')?.classList.contains('on'), snow2on: c.shadowRoot.getElementById('snow2')?.classList.contains('on'),
         origin: c.shadowRoot.getElementById('fan')?.style.transformOrigin, ok: ok(c) };
       c.remove(); return out;
     };
@@ -5317,10 +5357,14 @@
     // Automatic drawing per preset, as listed under "Outdoor-unit style coverage" in docs/CONFIGURATION.md (#151). A new preset needs an entry here.
     const unitOf = { lambda: 'lambda', vicare: 'viessmann', open3e: 'viessmann', vaillant: 'vaillant', ebusd: 'vaillant', emsesp: 'bosch', bosch_buderus_heating: 'bosch',
       heishamon: 'panasonic', samsung: 'samsung', wolf: 'wolf', kronoterm: 'kronoterm', luxtronik: 'alpha_innotec', stiebel_isg: 'stiebel', espaltherma: 'generic', ehs_sentinel: 'samsung', airahome: 'generic', nibe: 'generic', thz: 'generic',
-      lg_thermav: 'generic', arotherm_ebusd: 'vaillant', vaillant_ebus: 'vaillant', daikin_altherma4: 'generic', solarfocus: 'generic', iregul: 'generic' };
+      lg_thermav: 'generic', arotherm_ebusd: 'vaillant', vaillant_ebus: 'vaillant', daikin_altherma4: 'generic', solarfocus: 'vampair', hbs_bridge: 'generic', iregul: 'generic' };
     const unitWrong = Object.keys(HFC_PRESETS).filter((p) => (HFC_PRESETS[p].unit_style || 'generic') !== unitOf[p]);
     check(!unitWrong.length, `every preset selects the outdoor-unit drawing the docs list (${unitWrong.join(', ') || 'all match'})`);
     check(Object.values(unitOf).every((s) => HFC_UNIT_STYLES.includes(s)), 'the expected drawings are valid unit_style values');
+    o = await draw(byPreset('solarfocus'), 'heat');
+    check(o.vam === 1 && o.ring === 0 && o.fans === 1 && o.ok, `Solarfocus preset draws the VampAir unit (${JSON.stringify(o)})`);
+    o = await draw(byPreset('solarfocus'), 'defrost');
+    check(o.vam === 1 && o.snows === 1, 'VampAir unit gets one snowflake while defrosting');
     o = await draw(setups[1], 'defrost');
     check(o.snows === 1, 'one snowflake on the Lambda unit');
     o = await draw(setups[3], 'heat', { unit_style: 'lambda' });
@@ -5342,6 +5386,12 @@
     check(o.pana === 1 && o.fans === 1, 'a 5 kW J-generation monobloc keeps one fan');
     o = await draw(withModel('WH-MXC09J3E8 9 3ph T-CAP'), 'heat', { unit_size: 'medium' });
     check(o.fans === 1, 'unit_size medium wins over the model');
+    o = await draw(withModel('WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating'), 'heat');
+    check(o.panal === 1 && o.pana === 0 && o.ring === 0 && o.fans === 1 && o.ok, `an L-generation model draws the anthracite Aquarea L unit (${JSON.stringify(o)})`);
+    o = await draw(withModel('WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating'), 'heat', { unit_style: 'panasonic' });
+    check(o.pana === 1 && o.panal === 0, 'explicit unit_style panasonic overrides the L-generation default');
+    o = await draw(setups[7], 'defrost', { unit_style: 'panasonic_l' });
+    check(o.panal === 1 && o.snows === 1, 'unit_style panasonic_l gets one snowflake while defrosting');
     o = await draw(setups[7], 'heat', { unit_style: 'panasonic', unit_size: 'large' });
     check(o.pana === 1 && o.fans === 2, 'unit_style panasonic with unit_size large draws two fans without a preset');
     const size = (model) => HFC_PRESETS.heishamon.unit_size({ model: 'sensor.m' }, { states: { 'sensor.m': { state: model } } });
@@ -5762,7 +5812,7 @@
       check(heatRuns.length === 3, `#482 demo: three complete heating runs (${heatRuns.map((r) => k._timelineDuration(r.to - r.from)).join(', ')})`);
       const last = heatRuns[heatRuns.length - 1];
       k._selectRun(k._runId(last)); await wait(40);
-      check(!!q('#tl-run-cmp') && q('#tl-run-cmp').getAttribute('aria-pressed') === 'false' && !q('#tl-cmp'), '#482: the heating run panel has a closed Compare button');
+      check(!!q('#tl-run-cmp') && q('#tl-run-cmp').getAttribute('aria-expanded') === 'false' && !q('#tl-cmp'), '#482: the heating run panel has a closed Compare button');
       q('#tl-run-cmp').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(80);
       k.shadowRoot.getElementById('timeline')._k = null; k._updateTimeline();
       const cells = (row) => [...(q('#tl-cmp tbody')?.rows[row]?.cells || [])].slice(1).map((x) => x.textContent);
@@ -5773,7 +5823,7 @@
       const dayOf = (t) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: tz }).format(t);
       const headOf = (r) => `${dayOf(r.from) === dayOf(Date.now()) ? '' : `${new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: tz }).format(r.from)} `}${k._timelineTime(r.from)}`;
       const cols = [last, heatRuns[1], heatRuns[0]];
-      check(q('#tl-run-cmp').getAttribute('aria-pressed') === 'true' && heads.length === 3 && heads.every((t, n) => t === headOf(cols[n]))
+      check(q('#tl-run-cmp').getAttribute('aria-expanded') === 'true' && q('#tl-run-cmp').getAttribute('aria-controls') === 'tl-cmp' && heads.length === 3 && heads.every((t, n) => t === headOf(cols[n]))
         && q('#tl-cmp thead th.sel') === k.shadowRoot.querySelectorAll('#tl-cmp thead th')[1],
         `#482: two taps open the comparison, the selected run first (${heads.join(' | ')} / expected ${cols.map(headOf).join(' | ')})`);
       check(/^\w{3} \d\d:\d\d$/.test(headOf({ from: Date.now() - 36 * 3600000 })) && /^\d\d:\d\d$/.test(headOf({ from: Date.now() })),
@@ -5792,7 +5842,7 @@
       check(/No earlier complete heating run/.test(q('#tl-cmp')?.textContent || ''), `#482: without an earlier run the comparison says so (${q('#tl-cmp')?.textContent})`);
       q('#tl-run-x').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
       k._selectRun(k._runId(last)); await wait(20);
-      check(q('#tl-run-cmp')?.getAttribute('aria-pressed') === 'false' && !q('#tl-cmp'), '#482: closing the panel closes the comparison');
+      check(q('#tl-run-cmp')?.getAttribute('aria-expanded') === 'false' && !q('#tl-cmp'), '#482: closing the panel closes the comparison');
       // Esc right after pressing Compare: the button keeps the focus, and Esc closes the panel and the comparison from there.
       q('#tl-run-cmp').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await wait(40);
       const focused = k.shadowRoot.activeElement?.id;
@@ -7014,7 +7064,7 @@
     card = await mountSetup('Kronoterm ADAPT');
     check(!!q(card, 'circle.pump[cx="720"]'), 'Kronoterm: the loop pump stays in the circuit next to the primary pump');
     card.remove();
-    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,daikin_altherma4,ehs_sentinel,espaltherma,heishamon,iregul,kronoterm,lg_thermav,nibe,samsung', 'presets with a primary pump: Aira, Daikin Altherma 4, EHS Sentinel, ESPAltherma, HeishaMon, i-regul, Kronoterm, LG Therma V, NIBE, Samsung');
+    check(Object.entries(HFC_PRESETS).filter(([, p]) => p.primary_pump).map(([k]) => k).sort().join() === 'airahome,daikin_altherma4,ehs_sentinel,espaltherma,hbs_bridge,heishamon,iregul,kronoterm,lg_thermav,nibe,samsung', 'presets with a primary pump: Aira, Daikin Altherma 4, EHS Sentinel, ESPAltherma, HBS Bridge, HeishaMon, i-regul, Kronoterm, LG Therma V, NIBE, Samsung');
   }
 
   // 18p. hot-water standby loss (#32): cool-down in K/h only in verified standby windows, charging and draw-off excluded
@@ -10717,10 +10767,10 @@
     card = mount(sigCfg, { ...hassOf(toStates(sigStates)), callWS: (m) => { queries.push(m); return m.type === 'recorder/statistics_during_period' ? new Promise((res) => { release = () => res(sigRows); }) : Promise.reject(new Error('n/a')); } });
     await wait(30);
     const sr = card.shadowRoot; const btn = sr.getElementById('d-sig-btn'); const box = () => sr.getElementById('d-sig');
-    check(btn && btn.getAttribute('aria-pressed') === 'false' && btn.getAttribute('aria-controls') === 'd-sig' && box().innerHTML === ''
+    check(btn && btn.getAttribute('aria-expanded') === 'false' && btn.getAttribute('aria-controls') === 'd-sig' && box().innerHTML === ''
       && !queries.some((m) => m.type === 'recorder/statistics_during_period'), '#427: the details have the button of the energy signature, and nothing is asked while it is closed');
     btn.click(); await wait(20);
-    check(btn.getAttribute('aria-pressed') === 'true' && /Loading the daily statistics of the last year/.test(box().textContent) && box().querySelector('[role="status"]'),
+    check(btn.getAttribute('aria-expanded') === 'true' && /Loading the daily statistics of the last year/.test(box().textContent) && box().querySelector('[role="status"]'),
       `#427: opened, the signature says in words that it loads (${box().textContent})`);
     release(); await wait(40);
     const svg = box().querySelector('svg.sig');
@@ -10742,7 +10792,7 @@
     card.style.display = 'block'; card.style.width = '320px'; await wait(20);
     check(svg.getBoundingClientRect().width <= box().getBoundingClientRect().width + 1 && svg.getBoundingClientRect().width > 250, `#427: the chart fits a 320 px card (${svg.getBoundingClientRect().width})`);
     btn.click(); await wait(10);
-    check(btn.getAttribute('aria-pressed') === 'false' && box().innerHTML === '', '#427: closed again, the signature is gone');
+    check(btn.getAttribute('aria-expanded') === 'false' && box().innerHTML === '', '#427: closed again, the signature is gone');
     card.remove();
     // Too few days say what is missing; a card without the statistics of the building has no such section.
     card = mount({ ...sigCfg, entities: { ...sigCfg.entities, pv: undefined } }, tileHass(few10)); await wait(10);
@@ -12015,7 +12065,8 @@
     const luxHass = () => hassOf(toStates(lux.states('heat')), lux.registry || {}, lux.energy, lux);
     let card = mountPhone({ ...lux.config, details_open: true }, luxHass()); await place(card, 390);
     let r = card.shadowRoot;
-    const heads = [...r.querySelectorAll('.dsec-btn')];
+    // The header of the building section is the energy signature (block 88), not a section of rows.
+    const heads = [...r.querySelectorAll('.dsec-btn:not(#d-sig-btn)')];
     const secs = heads.map((b) => b.closest('.dsec'));
     check(heads.length >= 2 && heads.every(vis) && ![...r.querySelectorAll('.dsec-plain')].some(vis), `#694: on a phone each section of the details has a folding header (${heads.length})`);
     check(heads.every((b, n) => b.getAttribute('aria-expanded') === String(n === 0)) && secs.every((s, n) => vis(s.querySelector('.dgrid')) === (n === 0)),
@@ -12030,21 +12081,21 @@
     // The rows of the section are no buttons of their own: a header is no target of the entity actions.
     check(heads.every((b) => !b.closest('[data-entity]')), '#694: a section header carries no entity');
     card.remove();
-    // The shortcut to the energy signature: shown while the details are closed, it opens them and the signature, and its button
-    // in the section of the building takes the focus.
+    // The shortcut to the energy signature: beside the closed details, it opens them and the signature. It stays in its place and
+    // says that the signature is open, and the header of the building section says the same (0.24.0).
     card = mountPhone({ ...lux.config, details_open: false }, luxHass()); await place(card, 390);
     r = card.shadowRoot;
     const go = r.getElementById('d-go-sig');
-    check(vis(go) && r.getElementById('drawer-body').hidden, '#694: the energy signature has a shortcut beside the closed details');
+    check(vis(go) && r.getElementById('drawer-body').hidden && go.getAttribute('aria-expanded') === 'false', '#694: the energy signature has a shortcut beside the closed details');
     go.click(); await wait(20);
-    check(!r.getElementById('drawer-body').hidden && r.getElementById('d-sig-btn').getAttribute('aria-pressed') === 'true' && r.activeElement?.id === 'd-sig-btn' && !vis(go),
-      `#694: the shortcut opens the details and the energy signature and moves the focus there (${r.activeElement?.id})`);
+    check(!r.getElementById('drawer-body').hidden && r.getElementById('d-sig-btn').getAttribute('aria-expanded') === 'true' && vis(go) && go.getAttribute('aria-expanded') === 'true',
+      `#694: the shortcut opens the details and the energy signature, and stays (${go.getAttribute('aria-expanded')})`);
     card.remove();
-    // A card of 500 px: plain titles, every row, no shortcut.
+    // A card of 500 px: plain titles, every row, no folding headers; the row of the details stands on every width (0.24.0).
     card = mountPhone({ ...lux.config, details_open: true }, luxHass()); await place(card, 500);
     r = card.shadowRoot;
-    check(![...r.querySelectorAll('.dsec-btn, .drawer-go-btn')].some(vis) && [...r.querySelectorAll('.dsec-plain')].every(vis) && [...r.querySelectorAll('.drow')].every(vis),
-      '#694: a card of 500 px shows its details as before');
+    check(![...r.querySelectorAll('.dsec-btn')].some(vis) && [...r.querySelectorAll('.dsec:not(.dsec-shut) > .dsec-plain')].every(vis) && [...r.querySelectorAll('.drow')].every(vis)
+      && vis(r.getElementById('d-go-sig')), '#694: a card of 500 px shows its details as before, with the row of the details');
     card.remove();
     // The comparison: the shortcut shows once the timeline holds a complete heating run, selects the last one and opens its comparison.
     // A run cut short by a gap in the compressor data is no complete run (Codex on #721): the shortcut compares the one before.
@@ -12539,6 +12590,22 @@
     const report = C._diagnosticReport({ tile_sources: { ...lists, heat_dhw: ['sensor.w1', 'sensor.gone'] } }, hassWith());
     check(report.includes('- heat_heating total (1 of 2): sensor.h1 = 9000 kWh') && report.includes('- heat_heating total (2 of 2): sensor.h2 = 4000000 Wh') && report.includes('- heat_dhw: none (sensor.gone not found)'),
       '#427: the diagnostic report lists every member and names the missing one');
+
+    // #427 (buliwyf42): heat given as a list in tile_sources while the electricity is one counter divides the heat of all units by the
+    // electricity of one in the COP per month: its check says so on the electricity line. Lists alike, a single heat counter or a sum
+    // under entities (one meter for all) stay ok.
+    {
+      const months = (cfg) => { const c = mount(cfg, hassWith()); const x = c._featureChecks().find((y) => y.feature === 'months' && y.item === 'energy'); c.remove(); return x; };
+      const few = months({ tile_sources: { heat_heating: lists.heat_heating, heat_dhw: 'sensor.w1', energy: 'sensor.e1' } });
+      check(few?.level === 'warn' && few.code === 'fewer' && few.n === 2 && C._featureCheckText(few, HFC_EDITOR.en).startsWith('sensor.e1 only, but the heat adds up 2 counters'),
+        `#427: one electricity counter against a list of heat counters is named in the COP per month (${JSON.stringify(few)})`);
+      const heatList = months({ tile_sources: { heat: { total: lists.heat_heating }, energy: 'sensor.e1' } });
+      check(heatList?.code === 'fewer', `#427: a heat list under total counts as well (${JSON.stringify(heatList)})`);
+      const alike = months({ tile_sources: { heat_heating: lists.heat_heating, heat_dhw: 'sensor.w1', energy: ['sensor.e1', 'sensor.e2'] } });
+      const single = months({ tile_sources: { heat: 'sensor.h1', energy: 'sensor.e1' } });
+      const entities = months({ entities: { heat_total: lists.heat_heating, energy_total: 'sensor.e1' } });
+      check([alike, single, entities].every((x) => x?.level === 'ok' && x.code === 'ok'), `#427: lists alike, one heat counter or a sum under entities stay ok (${JSON.stringify([alike, single, entities])})`);
+    }
   }
 
   // #731: on a phone the unit at the buffer shows only its name, in the middle of its box and clear of the brine loop above it.
@@ -12739,6 +12806,368 @@
     // would show defrost regardless of vampair_state. The lock has no chip class of its own; it shows as mode-idle.
     o = await flow('idle', { 'sensor.solarfocus_hp_vampair_state': '5' });
     check(/mode-idle/.test(o.mode) && o.hp === 'blocked', `Solarfocus vampair_state 5 is blocked (${JSON.stringify(o)})`);
+  }
+
+  // 84. #748: on a phone the room pass and the minimum-size pass agree. Updates with unchanged states leave the same labels shown,
+  // left out and counted (a label left out as too small used to measure 0 wide on the next room pass, so the "N values hidden" line
+  // came and went on every update), and the closed list of left-out values is not displayed.
+  {
+    const look = (card) => {
+      const sr = card.shadowRoot; const line = sr.getElementById('nf-hidden');
+      const marked = [...sr.querySelectorAll('#svg text.room, #svg .nf-small, #svg .nf-drop')].map((el) => `${el.id || el.getAttribute('class')}`);
+      return `${line && !line.hidden ? line.firstElementChild?.textContent : '-'} :: ${marked.join(' ')}`;
+    };
+    // A group whose values are all left out is no keyboard stop (the minimum-size pass refreshes it, as the room pass does).
+    const reachableHidden = (card) => [...card.shadowRoot.querySelectorAll('#svg [data-entity][tabindex]')].filter((g) => {
+      const texts = [...g.querySelectorAll('text')].filter((t) => t.textContent.trim());
+      return texts.length && texts.every((t) => t.matches('.nf-small, .nf-drop')) && !g.querySelector(':not(text):not(tspan)');
+    }).map((g) => g.dataset.entity);
+    const unstable = []; const stops = []; let listShown = 0; let withList = 0;
+    for (const [n, setup] of setups.entries()) {
+      const card = mountPhone(setup.config, hassOf(toStates(setup.states('heat')), setup.registry || {}));
+      card.style.display = 'block'; card.style.width = '390px'; await wait(30);
+      const seen = [];
+      for (let k = 0; k < 3; k++) { card.hass = { ...card._hass }; await wait(30); seen.push(look(card)); }
+      if (seen.some((s) => s !== seen[0])) unstable.push(`demo ${n}: ${seen.join(' / ')}`);
+      reachableHidden(card).forEach((id) => stops.push(`demo ${n} ${id}`));
+      const list = card.shadowRoot.getElementById('nf-hidden-list');
+      if (list) { withList++; if (list.hidden && getComputedStyle(list).display !== 'none') listShown++; }
+      card.remove();
+    }
+    check(!unstable.length, `#748: at 390 px repeated updates with the same states keep every demo's labels and hidden count (${unstable.length} unstable; ${unstable.slice(0, 3).join(' | ')})`);
+    check(!stops.length, `#748: a group whose values are all left out is no keyboard stop (${stops.slice(0, 4).join(' | ')})`);
+    check(withList > 0 && !listShown, `#748: the closed list of left-out values is not displayed (${listShown} of ${withList} shown)`);
+  }
+
+  // 85. #693 (sprint 4): storage: auto reads a series buffer from its own sensors, as it reads a parallel buffer from buffer_top. A
+  // parallel buffer wins, and every storage choice of the configuration (direct, buffer, series_buffer: false …) decides instead. A new
+  // card from the card picker shows flow rates in the unit of its flow sensor; an existing card keeps l/h.
+  {
+    const st = (extra = {}) => toStates({ 'sensor.f': ['38', '°C'], 'sensor.r': ['33', '°C'], 'sensor.c': ['30', 'Hz'], 'binary_sensor.d': 'off',
+      'sensor.sbt': ['36.5', '°C'], 'sensor.sbb': ['31.5', '°C'], 'sensor.bt': ['40', '°C'], ...extra });
+    const ents = { flow: 'sensor.f', return: 'sensor.r', compressor: 'sensor.c', defrost: 'binary_sensor.d', series_buffer_top: 'sensor.sbt', series_buffer_bottom: 'sensor.sbb' };
+    const q = (c, id) => c.shadowRoot.getElementById(id);
+    const drawn = async (config) => {
+      const card = mount(config, hassOf(st())); await wait(20);
+      const out = { series: !!q(card, 'sb-tank'), valve: !!q(card, 'sb-arrow'), parallel: !!q(card, 't-buf-top'), top: q(card, 't-series-buffer-top')?.textContent };
+      card.remove(); return out;
+    };
+    const auto = await drawn({ entities: ents });
+    check(auto.series && auto.valve && !auto.parallel && auto.top === '36.5 °C', `#693: its sensors draw a series buffer with a bypass valve (${JSON.stringify(auto)})`);
+    const set = await drawn({ entities: ents, series_buffer: true });
+    check(JSON.stringify(set) === JSON.stringify(auto), '#693: the same drawing as series_buffer: true');
+    for (const [label, extra] of [['series_buffer: false', { series_buffer: false }], ['storage: direct', { storage: 'direct' }],
+      ['storage: buffer', { storage: 'buffer' }], ['storage: separator', { storage: 'separator' }], ['storage: combined', { storage: 'combined' }]]) {
+      const d = await drawn({ entities: ents, ...extra });
+      check(!d.series, `#693: ${label} decides instead of the sensors (${JSON.stringify(d)})`);
+    }
+    const noBypass = await drawn({ entities: ents, storage: 'series_buffer_direct' });
+    check(noBypass.series && !noBypass.valve, '#693: a series buffer without bypass valve stays one when its sensors are mapped');
+    const withParallel = await drawn({ entities: { ...ents, buffer_top: 'sensor.bt' } });
+    check(withParallel.parallel && !withParallel.series, `#693: a parallel buffer with its own sensor wins (${JSON.stringify(withParallel)})`);
+    const none = await drawn({ entities: { flow: 'sensor.f', return: 'sensor.r', compressor: 'sensor.c', defrost: 'binary_sensor.d' } });
+    check(!none.series && !none.parallel, '#693: without storage sensors nothing is drawn, as before');
+    // A sensor that is mapped but does not exist draws nothing, as for the parallel buffer (#502).
+    const missing = await drawn({ entities: { ...ents, series_buffer_top: 'sensor.none', series_buffer_bottom: 'sensor.none2' } });
+    check(!missing.series, '#693: a mapped series sensor that does not exist draws no series buffer');
+    // The diagnostic report and the editor say where the series buffer comes from.
+    const report = C._diagnosticReport({ entities: ents }, hassOf(st()));
+    check(/series buffer: yes, from entities/.test(report), `#693: the report names a series buffer from entities (${(report.match(/series buffer: [^·\n]*/) || [])[0]})`);
+    check(/series buffer: no/.test(C._diagnosticReport({ entities: { ...ents, buffer_top: 'sensor.bt' } }, hassOf(st()))), '#693: with a parallel buffer the report has no series buffer');
+    const ed = document.createElement('heatpump-flow-card-editor'); ed.setConfig({ entities: ents }); ed.hass = hassOf(st()); await wait(10);
+    const help = ed._form.computeHelper({ name: 'storage' });
+    check(ed._form.data.storage === 'auto' && /Series buffer/.test(help), `#693: the editor shows Automatic and what it finds (${help})`);
+    // Flow-rate unit of a new card.
+    const lam = setups.find((s) => s.config.preset === 'lambda');
+    const lamStates = toStates(lam.states('heat'));
+    const volume = C._resolve({ preset: 'lambda' }, hassOf(lamStates, lam.registry)).entities.volume;
+    const withUnit = (unit) => C.getStubConfig(hassOf({ ...lamStates, [volume]: { ...lamStates[volume], attributes: { ...lamStates[volume].attributes, unit_of_measurement: unit } } }, lam.registry));
+    check(!!volume && withUnit('l/min').flow_rate_unit === 'l/min' && withUnit('m³/h').flow_rate_unit === 'm³/h' && withUnit('m3/h').flow_rate_unit === 'm³/h' && withUnit('L/min').flow_rate_unit === 'l/min',
+      `#693: a new card takes the unit of its flow sensor (${volume}: ${withUnit('l/min').flow_rate_unit})`);
+    check(withUnit('l/h').flow_rate_unit === undefined && withUnit('l/s').flow_rate_unit === undefined && withUnit('l/h').preset === 'lambda',
+      '#693: l/h (the default) and a unit the card does not offer are not written');
+  }
+
+  // 86. #173: indoor_unit: true draws an indoor unit or hydraulic station as a frame around the diverter valve, between the heat pump
+  // and the storage. The backup heater moves from the heat pump block into its top left, under the title and the unit's own power.
+  // A boiler, a hydraulic separator or the condenser in the storage takes that stretch, so the frame is left out with them.
+  {
+    const st = (extra = {}) => toStates({ 'sensor.f': ['38', '°C'], 'sensor.r': ['33', '°C'], 'sensor.c': ['30', 'Hz'], 'sensor.p': ['1400', 'W'],
+      'binary_sensor.v': 'off', 'sensor.dhw': ['48', '°C'], 'sensor.bt': ['36', '°C'], 'sensor.heater': ['2200', 'W'], 'sensor.iu': ['850', 'W'],
+      'binary_sensor.boiler': 'off', ...extra });
+    const ents = { flow: 'sensor.f', return: 'sensor.r', compressor: 'sensor.c', power: 'sensor.p', valve: 'binary_sensor.v', dhw_top: 'sensor.dhw',
+      buffer_top: 'sensor.bt', heater: 'sensor.heater', indoor_unit_power: 'sensor.iu' };
+    const without = (key) => Object.fromEntries(Object.entries(ents).filter(([k]) => k !== key));
+    const q = (c, id) => c.shadowRoot.getElementById(id);
+    const drawn = async (config, extra) => {
+      const card = mount(config, hassOf(st(extra))); await wait(20);
+      const box = (id) => { const el = q(card, id); if (!el) return null; const b = el.getBBox(); return { x: b.x, y: b.y, r: b.x + b.width, b: b.y + b.height }; };
+      const out = { frame: box('indoor-unit') && q(card, 'indoor-unit').querySelector('.indoor-frame') ? box('indoor-unit') : null,
+        heaterX: +q(card, 'heater-inline')?.querySelector('.heater-box')?.getAttribute('x'), heater: box('heater-inline'),
+        title: box('t-indoor-title'), power: q(card, 't-indoor-unit-power')?.textContent ?? null, heaterVal: q(card, 't-heater-inline')?.textContent,
+        vl: box('t-vl'), valve: !!card.shadowRoot.querySelector('.valve') };
+      card.remove(); return out;
+    };
+    const on = await drawn({ entities: ents, indoor_unit: true });
+    check(!!on.frame && on.valve && on.heaterX === 306 && on.power === '850 W' && on.heaterVal === '2.2 kW',
+      `#173: the frame with the heater in it, the unit's power and the heater's value (${JSON.stringify(on)})`);
+    check(on.heater.x >= on.frame.x && on.heater.r <= on.frame.r && on.heater.y >= on.frame.y && on.title.r <= 410 && on.heater.b < on.vl.y,
+      `#173: heater and title inside the frame, left of the hot-water flow and above the flow label (${JSON.stringify({ heater: on.heater, title: on.title, vl: on.vl })})`);
+    const kw = await drawn({ entities: ents, indoor_unit: true }, { 'sensor.iu': ['5540', 'W'] });
+    check(kw.power === '5.5 kW', `#173: a power from 1 kW on is written in kW (${kw.power})`);
+    const off = await drawn({ entities: ents });
+    check(!off.frame && off.heaterX === 230, `#173: without the option the heater stays in the heat pump block (${JSON.stringify(off)})`);
+    const noPower = await drawn({ entities: without('indoor_unit_power'), indoor_unit: true });
+    check(!!noPower.frame && noPower.power === null && noPower.heaterX === 306, '#173: without its power entity the frame shows its title and the heater');
+    for (const [label, config] of [['a boiler', { entities: { ...ents, boiler_state: 'binary_sensor.boiler' }, indoor_unit: true }],
+      ['a hydraulic separator', { entities: without('buffer_top'), hydraulic_separator: true, indoor_unit: true }],
+      ['the condenser in the storage', { entities: ents, storage: 'combined', condenser: 'tank', indoor_unit: true }]]) {
+      const d = await drawn(config);
+      check(!d.frame && d.heaterX !== 306, `#173: no frame with ${label} (${JSON.stringify(d)})`);
+    }
+    let threw = '';
+    try { C.prototype.setConfig.call(document.createElement('heatpump-flow-card'), { entities: ents, indoor_unit: 'yes' }); } catch (err) { threw = err.message; }
+    check(/indoor_unit must be true or false/.test(threw), `#173: indoor_unit takes true or false (${threw})`);
+    // The editor offers it under Installation and drawing with a helper, and leaves false out of the configuration.
+    const ed = document.createElement('heatpump-flow-card-editor'); ed.setConfig({ entities: ents, indoor_unit: true }); ed.hass = hassOf(st()); await wait(10);
+    check(/frame around the diverter valve/.test(ed._form.computeHelper({ name: 'indoor_unit' })), '#173: the editor explains the indoor unit');
+    let saved = null; ed.addEventListener('config-changed', (ev) => { saved = ev.detail.config; });
+    ed._changed({ ...ed._form.data, indoor_unit: false }); await wait(10);
+    check(saved && !('indoor_unit' in saved), `#173: switched off, indoor_unit is left out (${saved && saved.indoor_unit})`);
+    check(/indoor_unit=true/.test(C._diagnosticReport({ entities: ents, indoor_unit: true }, hassOf(st()))), '#173: the report lists indoor_unit with the drawing options');
+    // On a phone the title is left out without a word, the power is listed with the other left-out values, and the heater moves up
+    // into their place, out of the way of the large flow label.
+    const place = async (card, px) => { card.style.display = 'block'; card.style.width = `${px}px`; await wait(30); card.hass = { ...card._hass }; await wait(30); };
+    const phone = mountPhone({ entities: ents, indoor_unit: true }, hassOf(st())); await place(phone, 360);
+    const pq = (id) => phone.shadowRoot.getElementById(id);
+    const items = [...phone.shadowRoot.querySelectorAll('.nf-hidden-item')].map((x) => x.textContent);
+    const heaterBox = pq('heater-inline').getBoundingClientRect(); const vlBox = pq('t-vl').getBoundingClientRect();
+    check(pq('t-indoor-title').classList.contains('nf-drop') && pq('t-indoor-unit-power').classList.contains('nf-small')
+      && items.some((x) => /indoor unit/i.test(x) && x.includes('850 W')) && heaterBox.bottom <= vlBox.top + 1,
+      `#173: on a phone the title is dropped, the power listed and the heater above the flow label (${items.join(' | ')}; ${Math.round(heaterBox.bottom)} / ${Math.round(vlBox.top)})`);
+    phone.remove();
+  }
+
+  // 87. #607: preset hbs_bridge for Hisense Hi-Therma and Hitachi airH2O 400 through HBS Bridge (MQTT discovery). The signals are
+  // found by their unique_id hbs_controller_<bridge MAC>_HP<unit>_<key> within one bridge and unit, so renamed entities still map.
+  // The compact registry has no unique_id: a new card is offered the preset from the default entity names, and the full registry,
+  // loaded once, keeps only the bridge's entries.
+  {
+    const s = setups.find((x) => x.config.preset === 'hbs_bridge');
+    const id = (key) => Object.keys(s.registry).find((x) => s.registry[x].unique_id.endsWith(`_HP8_${key}`));
+    const hass = (scen, extra = {}, registry = s.registry) => hassOf(toStates({ ...s.states(scen), ...extra }), registry);
+    const r = C._resolve(s.config, hass('heat')); const e = r.entities;
+    check(r.ready && r.prefix === '' && !HFC_PRESETS.hbs_bridge.tested, 'HBS Bridge resolves from the unique ids and does not claim a real installation test');
+    check(e.compressor === id('frequency') && e.compressor_speed === id('frequency') && e.defrost === id('defrost')
+      && e.flow === id('water_temp') && e.return === id('water_inlet_temp') && e.volume === id('water_flow_smh')
+      && e.power === id('electric_power') && e.heat === id('thermal_power') && e.outdoor === id('ambient_temp')
+      && e.heater === id('heating_auxiliary_heater') && e.dhw_top === id('dhw_temp') && e.dhw_heater === id('dhw_tank_heater')
+      && e.primary_pump_state === id('water_pump_speed') && e.hc_mode === id('hvac_mode'), `HBS Bridge maps the signals of #607 (${JSON.stringify(e)})`);
+    check(e.valve === id('dhw_3way_valve') && !e.mode, 'HBS Bridge: the valve output is the valve; the selected hvac_mode is no operating mode');
+    check(JSON.stringify(r.controls) === JSON.stringify([id('hvac_mode')]) && r.details.includes(id('cop')) && r.details.includes(id('heating_auxiliary_heater_load')),
+      'HBS Bridge offers the mode as a control and the COP and heater load as details');
+    check(C._flowUnitOf(hass('heat'), e.volume) === 'm³/h', 'HBS Bridge flow rate reports m³/h');
+
+    // Renamed entities: the unique ids still find them.
+    const renamed = Object.fromEntries(Object.entries(s.registry).map(([x, entry], n) => [`${x.split('.')[0]}.renamed_${n}`, entry]));
+    const renamedStates = Object.fromEntries(Object.entries(s.states('heat')).map(([x, v]) => [Object.keys(renamed)[Object.keys(s.registry).indexOf(x)], v]));
+    const rr = C._resolve(s.config, hassOf(toStates(renamedStates), renamed));
+    check(rr.ready && rr.entities.flow === Object.keys(renamed)[Object.keys(s.registry).indexOf(id('water_temp'))], 'HBS Bridge maps renamed entities by their unique id');
+
+    // The compact registry offers the preset; the signals wait for the unique ids.
+    const compact = Object.fromEntries(Object.entries(s.registry).map(([x, { unique_id, ...entry }]) => [x, entry]));
+    check(C.getStubConfig(hass('heat', {}, compact)).preset === 'hbs_bridge' && !C._resolve(s.config, hass('heat', {}, compact)).ready,
+      'HBS Bridge is offered from the compact registry and resolves only with the unique ids');
+    const otherMqtt = Object.fromEntries(Object.keys(compact).filter((x) => !x.endsWith('_heating_auxiliary_heater')).map((x) => [x, compact[x]]));
+    check(!detects('hbs_bridge', s.states('heat'), otherMqtt), 'HBS Bridge is not offered without the backup heater on the same MQTT device');
+    const otherPlatform = Object.fromEntries(Object.keys(compact).map((x) => [x, { ...compact[x], platform: 'esphome' }]));
+    check(!detects('hbs_bridge', s.states('heat'), otherPlatform), 'HBS Bridge names on another platform are not the bridge');
+
+    // Two units: the card's device picks one; without it nothing is guessed.
+    const two = { ...s.registry }; const twoStates = { ...s.states('heat') };
+    for (const [x, entry] of Object.entries(s.registry)) {
+      two[`${x}_2`] = { ...entry, unique_id: entry.unique_id.replace('_HP8_', '_HP9_'), device_id: 'hbs-second' }; twoStates[`${x}_2`] = s.states('heat')[x];
+    }
+    check(!C._resolve(s.config, hassOf(toStates(twoStates), two)).ready, 'HBS Bridge with two units needs the device');
+    const picked = C._resolve({ ...s.config, device: 'hbs-second' }, hassOf(toStates(twoStates), two));
+    check(picked.ready && picked.entities.flow === `${id('water_temp')}_2`, 'HBS Bridge: the device picks its own unit');
+
+    // -127 °C is a tank sensor that is not connected; without the valve output the DHW production state is the valve.
+    const noTank = C._resolve(s.config, hass('heat', { [id('dhw_temp')]: ['-127', '°C'] })).entities;
+    check(!noTank.dhw_top && !noTank.dhw_heater, 'HBS Bridge: a DHW temperature of -127 °C draws no tank');
+    // Codex review of #759: a tank sensor still unknown at the build draws no tank yet; a -127 °C that follows keeps it away, a
+    // temperature adds it within a minute (dynamic).
+    const late = mount(s.config, hass('heat', { [id('dhw_temp')]: 'unknown' })); await wait(20);
+    check(!late._e.dhw_top && !late._e.dhw_heater, 'HBS Bridge: an unknown DHW reading draws no tank yet');
+    late._checkedAt = 0; late.hass = hass('heat', { [id('dhw_temp')]: ['-127', '°C'] }); await wait(20);
+    check(!late._e.dhw_top, 'HBS Bridge: -127 °C after an unknown reading still draws no tank');
+    late._checkedAt = 0; late.hass = hass('heat'); await wait(20);
+    check(late._e.dhw_top === id('dhw_temp') && late._e.dhw_heater === id('dhw_tank_heater'), 'HBS Bridge: the tank appears once its sensor reads');
+    late.remove();
+    const noValve = { ...s.registry }; delete noValve[id('dhw_3way_valve')];
+    check(C._resolve(s.config, hass('heat', {}, noValve)).entities.valve === id('dhw_active'), 'HBS Bridge without the valve output takes dhw_active');
+
+    // The full registry is loaded once and only the bridge's entries are kept.
+    const entries = [...Object.entries(s.registry).map(([entity_id, entry]) => ({ entity_id, ...entry, options: { secret: 1 } })),
+      { entity_id: 'sensor.zigbee_plug', platform: 'mqtt', unique_id: '0x00158d_power', device_id: 'plug', options: { secret: 1 } }];
+    let requests = 0;
+    const live = { ...hass('heat', { 'sensor.zigbee_plug': '5' }, { ...compact, 'sensor.zigbee_plug': { platform: 'mqtt', device_id: 'plug' } }), connection: {},
+      callWS: (m) => { if (m.type !== 'config/entity_registry/list') return Promise.reject(new Error('n/a')); requests++; return Promise.resolve(entries); } };
+    const card = mount({ ...s.config, power_sources: 'manual' }, live); await wait(30);
+    const kept = C._registry(live);
+    check(requests === 1 && card._e.flow === id('water_temp'), `HBS Bridge card loads the registry once and resolves (${requests}, ${card._e.flow})`);
+    check(!kept['sensor.zigbee_plug']?.unique_id && !JSON.stringify(kept).includes('secret'), 'HBS Bridge keeps no other MQTT entries and no options');
+    card.remove();
+
+    // Operating state from the compressor, the defrost and the valve.
+    const chip = async (scen, extra = {}) => {
+      const c = mount(s.config, hass(scen, extra)); await wait(20);
+      const out = { mode: c.shadowRoot.getElementById('chip-mode').className, hp: c._flowModel().hp, ok: ok(c) }; c.remove(); return out;
+    };
+    let o = await chip('heat');
+    check(o.hp === 'heating' && /mode-heat/.test(o.mode) && o.ok, `HBS Bridge heating (${JSON.stringify(o)})`);
+    o = await chip('dhw');
+    check(o.hp === 'dhw' && /mode-dhw/.test(o.mode), `HBS Bridge hot water from the valve output (${JSON.stringify(o)})`);
+    o = await chip('defrost');
+    check(o.hp === 'defrost', `HBS Bridge defrost (${JSON.stringify(o)})`);
+    o = await chip('idle');
+    check(o.hp === 'idle', `HBS Bridge compressor at 0 Hz is idle (${JSON.stringify(o)})`);
+  }
+
+  // 88. The views of the details (0.24.0, variant A of the review after #694; one kind of panel is #763). Details, Energy signature
+  // and Compare runs stand in one row on every width, each says whether its view is open (aria-expanded), a second press closes it,
+  // and Esc closes the view the focus is in. The tiles of the building open the signature, the tile of the last heating run its
+  // comparison, unless the tile has an own tap action.
+  {
+    const place = async (card, px) => { card.style.display = 'block'; card.style.width = `${px}px`; await wait(30); card.hass = { ...card._hass }; await wait(30); };
+    const vis = (el) => !!el && el.getClientRects().length > 0;
+    const esc = (el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    const lux = setups.find((x) => x.name === 'Alpha Innotec (Luxtronik)');
+    const luxHass = () => hassOf(toStates(lux.states('heat')), lux.registry || {}, lux.energy, lux);
+    let card = mountPhone({ ...lux.config, details_open: false }, luxHass()); await place(card, 700);
+    let r = card.shadowRoot;
+    const go = r.getElementById('d-go-sig'); const toggle = r.getElementById('drawer-toggle'); const sec = () => r.getElementById('d-sig').closest('.dsec');
+    check(vis(go) && vis(toggle) && go.getAttribute('aria-expanded') === 'false' && toggle.getAttribute('aria-expanded') === 'false',
+      'Views: a card of 700 px shows Details and Energy signature in one row, both closed');
+    go.click(); await wait(40);
+    check(toggle.getAttribute('aria-expanded') === 'true' && go.getAttribute('aria-expanded') === 'true' && vis(r.getElementById('d-sig')) && vis(go),
+      'Views: Energy signature opens the details and the signature; its button stays in the row');
+    go.click(); await wait(20);
+    check(go.getAttribute('aria-expanded') === 'false' && toggle.getAttribute('aria-expanded') === 'true' && !vis(sec()) && r.getElementById('d-sig').innerHTML === '',
+      'Views: a second press closes the signature; on a wider card the building section leaves the details');
+    go.click(); await wait(20); go.focus(); esc(go); await wait(10);
+    check(go.getAttribute('aria-expanded') === 'false' && r.activeElement === go, 'Views: Esc on the button closes the signature and keeps the focus');
+    go.click(); await wait(20); toggle.click(); await wait(10);
+    check(go.getAttribute('aria-expanded') === 'false' && r.getElementById('drawer-body').hidden, 'Views: closing the details says that the signature is closed too');
+    toggle.click(); await wait(20);
+    check(go.getAttribute('aria-expanded') === 'true', 'Views: the details open again with the signature that was open');
+    r.querySelector('#drawer-body .drow').focus(); esc(r.querySelector('#drawer-body .drow')); await wait(10);
+    check(r.getElementById('drawer-body').hidden && r.activeElement === toggle, `Views: Esc in a row closes the details and the focus goes to their toggle (${r.activeElement?.id})`);
+    // The tiles of the building: a tap opens the signature.
+    const tile = [...r.querySelectorAll('.stat')].find((t) => /^Heat loss/.test(t.querySelector('.sl').textContent));
+    tile.click(); await wait(40);
+    check(!!tile && !r.getElementById('drawer-body').hidden && go.getAttribute('aria-expanded') === 'true', 'Views: a tap on the heat loss tile opens the energy signature');
+    card.remove();
+    // An own tap action wins.
+    card = mountPhone({ ...lux.config, details_open: false, tiles: [{ key: 'building_loss', tap_action: { action: 'none' } }] }, luxHass()); await place(card, 700);
+    r = card.shadowRoot; r.querySelector('.stat').click(); await wait(30);
+    check(r.getElementById('drawer-body').hidden && r.getElementById('d-go-sig').getAttribute('aria-expanded') === 'false', 'Views: a tile with its own tap action keeps it');
+    card.remove();
+    // On a phone the header of the building section opens and closes the signature like the button in the row; Esc in the section
+    // closes it and the focus goes to that header.
+    card = mountPhone({ ...lux.config, details_open: true }, luxHass()); await place(card, 390);
+    r = card.shadowRoot;
+    const head = r.getElementById('d-sig-btn');
+    check(vis(head) && head.getAttribute('aria-expanded') === 'false', 'Views: on a phone the building section is a folded header');
+    head.click(); await wait(30);
+    check(head.getAttribute('aria-expanded') === 'true' && r.getElementById('d-go-sig').getAttribute('aria-expanded') === 'true' && vis(r.getElementById('d-sig')),
+      'Views: the header opens the signature, and the button in the row says so');
+    head.focus(); esc(head); await wait(10);
+    check(head.getAttribute('aria-expanded') === 'false' && r.activeElement === head && !r.getElementById('drawer-body').hidden, 'Views: Esc in the building section closes only the signature');
+    card.remove();
+    // Compare runs: the button says whether the comparison is open and closes it on a second press or Esc; the tile of the last
+    // heating run opens the comparison, not only the run.
+    {
+      const H = 3600000; const now = Date.now();
+      const lu = (h, st) => ({ s: st, lu: (now - h * H) / 1000 });
+      const series = {
+        'sensor.m': [lu(20, 'idle'), lu(14, 'heating'), lu(12, 'idle'), lu(9, 'heating'), lu(7, 'idle'), lu(5, 'heating'), lu(3, 'idle')],
+        'sensor.c': [lu(20, 'off'), lu(14, 'on'), lu(12, 'off'), lu(9, 'on'), lu(7, 'off'), lu(5, 'on'), lu(3, 'off')],
+      };
+      const h = { ...hassOf(toStates({ 'sensor.m': 'idle', 'sensor.c': 'off', 'sensor.h': ['1200', 'h'] })), callWS: (m) => (m.type === 'history/history_during_period'
+        ? Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, series[id] || []]))) : Promise.reject(new Error('not simulated'))) };
+      card = mountPhone({ timeline: true, entities: { mode: 'sensor.m', compressor: 'sensor.c', hours: 'sensor.h' }, mode_map: { heating: 'heating', idle: 'idle' },
+        tiles: ['last_heating_run', 'hours:total'] }, h);
+      await place(card, 700); await wait(80);
+      r = card.shadowRoot;
+      const cmp = r.getElementById('d-go-cmp');
+      check(vis(cmp) && cmp.getAttribute('aria-expanded') === 'false', 'Views: Compare runs stands in the row of a wider card');
+      cmp.click(); await wait(60);
+      check(cmp.getAttribute('aria-expanded') === 'true' && !!r.getElementById('tl-cmp'), 'Views: Compare runs opens the comparison and says so');
+      cmp.click(); await wait(30);
+      check(cmp.getAttribute('aria-expanded') === 'false' && card._tlRun === null && !r.getElementById('tl-cmp'), 'Views: a second press closes the run and its comparison');
+      cmp.click(); await wait(60); cmp.focus(); esc(cmp); await wait(30);
+      check(cmp.getAttribute('aria-expanded') === 'false' && card._tlRun === null && r.activeElement === cmp, 'Views: Esc on Compare runs closes the comparison');
+      const runTile = r.querySelector('.stat'); runTile.click(); await wait(60);
+      check(card._tlRun !== null && card._tlCmp && !!r.getElementById('tl-cmp') && cmp.getAttribute('aria-expanded') === 'true',
+        `Views: a tap on the tile of the last heating run opens its comparison (${card._tlRun})`);
+      card.remove();
+    }
+  }
+
+  // 89. #173: the primary pump outside the indoor unit. On a Vaillant aroTHERM the hydraulic station holds the diverter valve and the
+  // backup heater, but the building circuit pump is in the outdoor unit: with indoor_unit_pump: false (the default of the Vaillant
+  // presets) the frame leaves out its lower left, so the pump, its labels and the gauge stand between the heat pump and the frame.
+  {
+    const st = toStates({ 'sensor.f': ['38', '°C'], 'sensor.r': ['33', '°C'], 'sensor.c': ['30', 'Hz'], 'sensor.p': ['1400', 'W'], 'sensor.vol': ['1180', 'L/h'],
+      'binary_sensor.v': 'off', 'sensor.dhw': ['48', '°C'], 'sensor.bt': ['36', '°C'], 'sensor.heater': ['2200', 'W'], 'sensor.iu': ['850', 'W'], 'sensor.sp': ['1.5', 'bar'] });
+    const ents = { flow: 'sensor.f', return: 'sensor.r', compressor: 'sensor.c', power: 'sensor.p', volume: 'sensor.vol', valve: 'binary_sensor.v', dhw_top: 'sensor.dhw',
+      buffer_top: 'sensor.bt', heater: 'sensor.heater', indoor_unit_power: 'sensor.iu', system_pressure: 'sensor.sp' };
+    const base = { entities: ents, indoor_unit: true, primary_pump: true, primary_pump_name: 'Yonos PARA' };
+    const frameOf = async (config) => {
+      const card = mount(config, hassOf(st)); await wait(20); const sr = card.shadowRoot;
+      const f = sr.querySelector('.indoor-frame'); const svg = f?.ownerSVGElement;
+      const inside = (x, y) => { if (!f) return null; const pt = svg.createSVGPoint(); pt.x = x; pt.y = y; return f.isPointInFill(pt); };
+      const box = (id) => { const el = sr.getElementById(id); if (!el) return null; const b = el.getBBox(); return { x: b.x, y: b.y, r: b.x + b.width, b: b.y + b.height }; };
+      const out = { tag: f?.tagName, pump: inside(340, 250), valve: inside(420, 250), title: inside(320, 140), heater: inside(329, 185),
+        boxes: Object.fromEntries(['t-vl', 't-vol', 't-rl', 'pressure-system', 'impeller-primary', 't-heater-inline'].map((id) => [id, box(id)])),
+        name: [...sr.querySelectorAll('.pump-name')].map((x) => { const b = x.getBBox(); return b.x + b.width; }) };
+      card.remove(); return out;
+    };
+    const out = await frameOf({ ...base, indoor_unit_pump: false });
+    const left = ['t-vl', 't-vol', 't-rl', 'pressure-system', 'impeller-primary'].every((id) => !out.boxes[id] || out.boxes[id].r <= HFC_INDOOR.notch.x - 2);
+    check(out.tag === 'path' && out.pump === false && out.valve === true && out.title === true && out.heater === true && left && out.name.every((r) => r <= HFC_INDOOR.notch.x),
+      `#173: with the pump outside, the frame leaves out the pump and its labels and keeps the valve, the title and the heater (${JSON.stringify(out)})`);
+    const inUnit = await frameOf(base);
+    check(inUnit.tag === 'rect' && inUnit.pump === true && inUnit.valve === true, `#173: by default the pump stands in the frame (${JSON.stringify({ tag: inUnit.tag, pump: inUnit.pump })})`);
+    const noPump = await frameOf({ ...base, primary_pump: false, indoor_unit_pump: false });
+    check(noPump.tag === 'rect', `#173: without a drawn primary pump the frame stays whole (${noPump.tag})`);
+    // The Vaillant presets start with the pump outside; the configuration decides over the preset.
+    const pumpIn = (config, preset) => C.prototype._indoorUnitPump.call({ _config: config, _preset: HFC_PRESETS[preset] });
+    check(['vaillant', 'ebusd', 'arotherm_ebusd', 'vaillant_ebus'].every((p) => pumpIn({}, p) === false) && pumpIn({ indoor_unit_pump: true }, 'ebusd') === true
+      && pumpIn({}, 'daikin_altherma4') === true && pumpIn({}, undefined) === true, '#173: the Vaillant presets draw the pump outside the station, the others inside');
+    let threw = '';
+    try { C.prototype.setConfig.call(document.createElement('heatpump-flow-card'), { entities: ents, indoor_unit_pump: 'no' }); } catch (err) { threw = err.message; }
+    check(/indoor_unit_pump must be true or false/.test(threw), `#173: indoor_unit_pump takes true or false (${threw})`);
+    // The editor offers it next to the indoor unit, with the preset's default, and writes it only where it differs from that default.
+    const ed = document.createElement('heatpump-flow-card-editor'); ed.setConfig({ preset: 'ebusd', entities: ents, indoor_unit: true }); ed.hass = hassOf(st); await wait(10);
+    const names = JSON.stringify(ed._form.schema);
+    check(names.includes('"indoor_unit_pump"') && ed._form.data.indoor_unit_pump === false && /outdoor unit/.test(ed._form.computeHelper({ name: 'indoor_unit_pump' })),
+      `#173: the editor shows the pump switch with the preset's default (${ed._form.data.indoor_unit_pump})`);
+    let saved = null; ed.addEventListener('config-changed', (ev) => { saved = ev.detail.config; });
+    ed._changed({ ...ed._form.data, indoor_unit_pump: false }); await wait(10);
+    const same = saved && !('indoor_unit_pump' in saved);
+    ed._changed({ ...ed._form.data, indoor_unit_pump: true }); await wait(10);
+    check(same && saved?.indoor_unit_pump === true, `#173: the switch is written only where it differs from the preset (${JSON.stringify(saved && saved.indoor_unit_pump)})`);
+    const ed2 = document.createElement('heatpump-flow-card-editor'); ed2.setConfig({ preset: 'ebusd', entities: ents }); ed2.hass = hassOf(st); await wait(10);
+    check(!JSON.stringify(ed2._form.schema).includes('"indoor_unit_pump"'), '#173: without the indoor unit the editor has no pump switch');
+    check(/indoor_unit_pump=false/.test(C._diagnosticReport({ ...base, indoor_unit_pump: false }, hassOf(st))), '#173: the report lists indoor_unit_pump with the drawing options');
+    // On a phone the pump stays outside the frame and the heater above the large flow label.
+    const phone = mountPhone({ ...base, indoor_unit_pump: false }, hassOf(st)); phone.style.display = 'block'; phone.style.width = '360px'; await wait(30); phone.hass = { ...phone._hass }; await wait(30);
+    const pf = phone.shadowRoot.querySelector('.indoor-frame'); const pt = pf.ownerSVGElement.createSVGPoint(); pt.x = 340; pt.y = 250;
+    const hb = phone.shadowRoot.getElementById('heater-inline').getBoundingClientRect(); const vb = phone.shadowRoot.getElementById('t-vl').getBoundingClientRect();
+    check(pf.tagName === 'path' && !pf.isPointInFill(pt) && hb.bottom <= vb.top + 1, `#173: on a phone the pump stays outside the frame (${Math.round(hb.bottom)} / ${Math.round(vb.top)})`);
+    phone.remove();
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);

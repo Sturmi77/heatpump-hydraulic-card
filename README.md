@@ -35,9 +35,10 @@ Status: **confirmed** on at least one real installation; **partly** confirmed, f
 | Aira 6, 8, 12 kW | untested | [100 %](docs/COVERAGE.md#airahome) | [ha-airahome](https://github.com/Invy55/ha-airahome) | [`airahome`](docs/presets/airahome.md) |
 | Alpha Innotec, Novelan, Roth, Siemens, Elco, Buderus, Nibe, Wolf (Luxtronik controller) | partly | [93 %](docs/COVERAGE.md#luxtronik), 1 open | [Luxtronik](https://github.com/BenPru/luxtronik) | [`luxtronik`](docs/presets/luxtronik.md) |
 | Bosch, Buderus, Junkers, Nefit, Worcester, Sieger, elm.leblanc, iVT (EMS/EMS+) | confirmed | [100 %](docs/COVERAGE.md#emsesp) | [EMS-ESP](https://github.com/emsesp/EMS-ESP32) | [`emsesp`](docs/presets/emsesp.md) |
-| Bosch, Buderus, iVT, Junkers, Nefit, Worcester, Vulcano (Home Comfort app) | untested | [100 %](docs/COVERAGE.md#bosch_buderus_heating) | [Bosch/Buderus Home Comfort](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating) | [`bosch_buderus_heating`](docs/presets/bosch-buderus-home-comfort.md) |
+| Bosch, Buderus, iVT, Junkers, Nefit, Worcester, Vulcano (Home Comfort app) | confirmed | [100 %](docs/COVERAGE.md#bosch_buderus_heating) | [Bosch/Buderus Home Comfort](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating) | [`bosch_buderus_heating`](docs/presets/bosch-buderus-home-comfort.md) |
 | Daikin Altherma, ROTEX | confirmed | [92 %](docs/COVERAGE.md#espaltherma), 1 open | [ESPAltherma](https://github.com/raomin/ESPAltherma) | [`espaltherma`](docs/presets/espaltherma.md) |
 | Daikin Altherma 4 | untested | [100 %](docs/COVERAGE.md#daikin_altherma4) | [Daikin Altherma 4 Modbus](https://github.com/joklee/ha_daikin_altherma4_modbus) | [`daikin_altherma4`](docs/presets/daikin-altherma4.md) |
+| Hisense Hi-Therma, Hitachi airH₂O 400 | untested | [66 %](docs/COVERAGE.md#hbs_bridge), 5 open | [HBS Bridge](https://github.com/alex89rm/Hisense-H-NET-Protocol) (MQTT) | [`hbs_bridge`](docs/presets/hbs-bridge.md) |
 | Kronoterm | partly | [100 %](docs/COVERAGE.md#kronoterm) | [Kronoterm](https://github.com/Favio25/Kronoterm-homeassistant) | [`kronoterm`](docs/presets/kronoterm.md) |
 | Lambda EU-L | confirmed | [100 %](docs/COVERAGE.md#lambda) | [lambda_heat_pumps](https://github.com/GuidoJeuken-6512/lambda_heat_pumps) | [`lambda`](docs/presets/lambda.md) |
 | LG Therma V R290 | partly | [84 %](docs/COVERAGE.md#lg_thermav), 2 open | [ha-lg-thermav-modbus](https://github.com/cjungde/ha-lg-thermav-modbus) | [`lg_thermav`](docs/presets/lg-thermav.md) |
@@ -45,6 +46,7 @@ Status: **confirmed** on at least one real installation; **partly** confirmed, f
 | Panasonic Aquarea | confirmed | [92 %](docs/COVERAGE.md#heishamon), 1 open | [HeishaMon](https://github.com/heishamon/HeishaMon) | [`heishamon`](docs/presets/heishamon.md) |
 | Samsung EHS | confirmed | [100 %](docs/COVERAGE.md#samsung) | [esphome-samsung-nasa](https://github.com/Beormund/esphome-samsung-nasa) | [`samsung`](docs/presets/samsung.md) |
 | Samsung EHS | confirmed | [100 %](docs/COVERAGE.md#ehs_sentinel) | [EHS Sentinel](https://github.com/echoDaveD/ehs_sentinel_hacs_integration) | [`ehs_sentinel`](docs/presets/ehs-sentinel.md) |
+| Solarfocus VampAir | confirmed | [100 %](docs/COVERAGE.md#solarfocus) | [home-assistant-solarfocus](https://github.com/LavermanJJ/home-assistant-solarfocus) | [`solarfocus`](docs/presets/solarfocus.md) |
 | Stiebel Eltron, Tecalor with ISG | partly | [100 %](docs/COVERAGE.md#stiebel_isg) | [Stiebel Eltron ISG](https://github.com/pail23/stiebel_eltron_isg_component) | [`stiebel_isg`](docs/presets/stiebel-isg.md) |
 | Stiebel Eltron LWZ, Tecalor THZ without ISG | confirmed | [100 %](docs/COVERAGE.md#thz) | [THZ](https://github.com/bigbadoooff/thz) | [`thz`](docs/presets/thz.md) |
 | Vaillant aroTHERM | confirmed | [100 %](docs/COVERAGE.md#ebusd) | [ebusd](https://github.com/john30/ebusd) | [`ebusd`](docs/presets/ebusd.md) |
@@ -57,7 +59,7 @@ Status: **confirmed** on at least one real installation; **partly** confirmed, f
 
 Any other heat pump works without a preset: the editor's mapping assistant proposes mappings from its device, or you set your own `entities` ([any other heat pump](#any-other-heat-pump)).
 
-Which preset should come next? Vote in the [poll](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/424) or name your heat pump there.
+Which preset should come next? Vote in the [poll](https://github.com/Sturmi77/heatpump-hydraulic-card/discussions/704) or name your heat pump there; the [list of presets](https://github.com/Sturmi77/heatpump-hydraulic-card/issues/697) shows what is wanted, built and confirmed.
 
 *Coverage* is the share of the core fields (the fields the editor shows first) that the preset fills, out of those its integration offers; details in [docs/COVERAGE.md](docs/COVERAGE.md).
 
@@ -159,15 +161,15 @@ The card follows the Home Assistant language. Built in, and how complete (genera
 | Language | Card texts | Editor |
 |---|---|---|
 | Deutsch (`de`) | 100 % | 100 % |
-| Polski (`pl`) | 66 % (101 missing) | 58 % (198 missing) |
-| Slovenčina (`sk`) | 77 % (67 missing) | 69 % (144 missing) |
-| Čeština (`cs`) | 77 % (67 missing) | 69 % (144 missing) |
-| Nederlands (`nl`) | 77 % (67 missing) | 69 % (144 missing) |
-| Lietuvių (`lt`) | 78 % (66 missing) | 69 % (144 missing) |
-| Türkçe (`tr`) | 77 % (68 missing) | 69 % (144 missing) |
-| Slovenščina (`sl`) | 72 % (82 missing) | 64 % (168 missing) |
-| Magyar (`hu`) | 78 % (66 missing) | 69 % (144 missing) |
-| 日本語 (`ja`) | 76 % (70 missing) | 67 % (153 missing) |
+| Polski (`pl`) | 66 % (102 missing) | 55 % (218 missing) |
+| Slovenčina (`sk`) | 77 % (68 missing) | 66 % (164 missing) |
+| Čeština (`cs`) | 77 % (68 missing) | 66 % (164 missing) |
+| Nederlands (`nl`) | 77 % (68 missing) | 66 % (164 missing) |
+| Lietuvių (`lt`) | 77 % (67 missing) | 66 % (164 missing) |
+| Türkçe (`tr`) | 77 % (69 missing) | 66 % (164 missing) |
+| Slovenščina (`sl`) | 72 % (83 missing) | 62 % (188 missing) |
+| Magyar (`hu`) | 91 % (25 missing) | 86 % (67 missing) |
+| 日本語 (`ja`) | 76 % (71 missing) | 65 % (173 missing) |
 <!-- /coverage:languages -->
 
 Your own wording or another language with `texts` ([custom texts](docs/CONFIGURATION.md#custom-texts-and-languages)); a new built-in language for everybody, editor included: [docs/TRANSLATING.md](docs/TRANSLATING.md).

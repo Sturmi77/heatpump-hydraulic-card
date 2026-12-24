@@ -1,8 +1,8 @@
 {
   "preset": "espaltherma",
   "reviewed": {
-    "date": "2026-12-02",
-    "at": "2026-12-02T11:33:53Z",
+    "date": "2026-12-23",
+    "at": "2026-12-23T11:02:08Z",
     "version": null,
     "note": "Hybrid: the boiler water pressure as a new bar sensor (ead59ba), HT hydrobox definition (3c1c8e6); additions only, the labels of the preset are unchanged (#538)."
   },

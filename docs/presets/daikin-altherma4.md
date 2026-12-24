@@ -20,7 +20,7 @@ The preset is built from the integration source (v0.7.4) and checked against the
 What you get:
 - **Unit operation mode** as the mode: `stop` idle, `tank_heat_up` hot water, `space_heating`, `space_cooling`. The unit stays on `space_heating` during a defrost; the defrost bit shows it.
 - compressor running, defrost, **DHW running** as the diverter valve
-- heat pump power consumption as power, the integration's thermal heat output as heat (the card works out the COP from both)
+- from integration 0.8.0 on the totals with the backup heater as power and heat (`electrical_power_total`, `thermal_heat_output_total`), the pair the integration's system CoP is made of; before that, the heat pump power consumption and the thermal heat output. The card works out the COP from both. The backup heater counts in only as far as its power is configured in the integration (a power sensor or the stage powers, 0 kW by default).
 - the water leaving the outdoor unit as flow (else after the backup heater or the plate heat exchanger), return, flow rate, the circulation pump as the primary pump, water pressure, outdoor temperature
 - backup heater relay 1 as the heater, the booster heater as the tank heater
 - the tank (upper, middle and lower temperature), the reheat target, the DHW mode and single heat-up, once a tank sensor reads
@@ -35,7 +35,8 @@ What you get:
 
 - **3-way valve (input 37):** reports an external valve; on a unit with an integrated tank it does not move (#622). The DHW running bit is used.
 - **Operation mode (input 38):** knows only none, heating and cooling, never hot water.
-- **Coefficient of Performance:** the value of this moment, not of a day; the card calculates the live COP itself.
+- **Coefficient of Performance, system and compressor CoP:** values of this moment, not of a day; the card calculates the live COP itself from the same power and heat.
+- **Booster heater power (`electrical_power_bsh`, `thermal_heat_output_bsh`):** the integration keeps the tank booster out of the totals and the system CoP; the card shows the booster as the tank heater.
 - **Leaving water setpoint (holding 1):** unavailable in weather-dependent mode; the zone target the unit works to is used.
 - **Room thermostat setpoint:** two registers carry the same name; map `room_target` by hand.
 - **Energy counters, operating hours, starts, refrigerant pressures and the other refrigerant temperatures:** the integration has no such registers.

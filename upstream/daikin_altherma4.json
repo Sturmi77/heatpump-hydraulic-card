@@ -1,7 +1,8 @@
 {
   "preset": "daikin_altherma4",
   "reviewed": {
-    "date": "2026-12-13",
+    "date": "2026-12-23",
+    "at": "2026-12-23T11:02:07Z",
     "version": "v0.7.4",
     "note": "Built from ha_daikin_altherma4_modbus v0.7.4: register numbers, units and state texts from core/register_constants.py, names from translations/en.json (translation keys are the register numbers); checked against the report and the answers of an Altherma 4 with integrated tank in #622."
   },

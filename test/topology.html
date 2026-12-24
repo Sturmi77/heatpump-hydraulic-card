@@ -345,7 +345,15 @@
   for (const storage of ['direct', 'parallel', 'series']) for (const dhw of ['fwt', 'fwt-solar']) for (const primary of [false, true])
     for (const hcs of [1, 3, 6]) combos.push({ storage, dhw, primary, hcs });
   combos.push({ storage: 'parallel', dhw: 'fwt', primary: false, hcs: 1, rooms: 5, humid: true });
-  const comboName = (c) => `combo ${c.storage} ${c.dhw} ${c.primary ? 'pp' : 'nopp'} hc${c.hcs}${c.boiler ? ' boiler' : ''}${c.hybrid ? ` ${c.hybrid}` : ''}${c.rooms ? ` rooms${c.rooms}${c.humid ? ' rh' : ''}` : ''}`;
+  // An indoor unit or hydraulic station (#173), appended as well: its frame around the valve with the backup heater and its own
+  // power, on the storages it can stand with, with and without hot water and a primary pump; every second case with a charging
+  // pump and its name, which share the top of the frame.
+  for (const storage of ['direct', 'parallel', 'series', 'combined']) for (const dhw of storage === 'combined' ? ['tank', 'fws'] : ['none', 'tank'])
+    for (const primary of [false, true]) for (const hcs of [1, 3]) combos.push({ storage, dhw, primary, hcs, indoor: true });
+  // The primary pump outside the station (#173, indoor_unit_pump: false, the Vaillant presets): the frame leaves out its lower left.
+  for (const storage of ['direct', 'parallel', 'series', 'combined']) for (const dhw of storage === 'combined' ? ['tank'] : ['none', 'tank'])
+    combos.push({ storage, dhw, primary: true, hcs: 1, indoor: 'out' });
+  const comboName = (c) => `combo ${c.storage} ${c.dhw} ${c.primary ? 'pp' : 'nopp'} hc${c.hcs}${c.boiler ? ' boiler' : ''}${c.hybrid ? ` ${c.hybrid}` : ''}${c.rooms ? ` rooms${c.rooms}${c.humid ? ' rh' : ''}` : ''}${c.indoor ? ` indoor${c.indoor === 'out' ? ' out' : ''}` : ''}`;
   const ROOM_NAMES = ['Ground floor', 'First floor', 'Attic', 'Cellar', 'Office'];
   const roomsOf = (count, humid) => Array.from({ length: count }, (_, x) => ({ name: ROOM_NAMES[x], temperature: `sensor.t_xroom${x + 1}`,
     ...(humid ? { humidity: `sensor.t_xroom${x + 1}_rh` } : {}) }));
@@ -397,6 +405,10 @@
     }
     if (c.hcs === 1) config.hc_type = EMITTERS[idx % 3];
     if (c.rooms) config.rooms = roomsOf(c.rooms, c.humid);
+    if (c.indoor) {
+      Object.assign(config, { indoor_unit: true, ...(c.indoor === 'out' ? { indoor_unit_pump: false, primary_pump_name: 'Yonos PARA' } : {}), ...(idx % 2 && c.dhw === 'tank' ? { dhw_pump: true, dhw_pump_name: 'UV1' } : {}) });
+      Object.assign(ent, { heater: 'sensor.t_heater', indoor_unit_power: 'sensor.t_indoor_power' });
+    }
     return config;
   };
   const statesOf = (c, st) => {
@@ -414,7 +426,7 @@
       'sensor.t_heater': st === 'defrost' ? '1' : '0', 'sensor.t_dhw_heater': st === 'dhw' ? '1' : '0', 'sensor.t_buffer_heater': st === 'defrost' ? '2' : '0',
       'sensor.t_pv': ['2100', 'W'], 'sensor.t_battery': ['0', 'W'], 'sensor.t_grid': [run ? '300' : '0', 'W'],
       'binary_sensor.t_boiler': c.boiler && ['heat', 'idle'].includes(st) ? 'on' : 'off', 'sensor.t_boiler_power': [c.boiler && ['heat', 'idle'].includes(st) ? '8000' : '0', 'W'],
-      'sensor.t_boiler_flow': ['52', '°C'],
+      'sensor.t_boiler_flow': ['52', '°C'], 'sensor.t_indoor_power': [st === 'defrost' ? '5540' : run ? '1250' : '40', 'W'],
       ...(c.storage === 'condenser' ? { 'sensor.t_src_in': ['21.4', '°C'], 'sensor.t_src_out': ['1.8', '°C'], 'sensor.t_hot_gas': ['68', '°C'] } : {}),
       ...(c.rooms ? roomStates(c.rooms) : {}),
     };

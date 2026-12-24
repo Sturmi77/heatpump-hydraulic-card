@@ -1,1 +1,0 @@
-- Round the heat pump return pipe bend when no hot-water tank, parallel boiler, or hydraulic separator joins at that junction.

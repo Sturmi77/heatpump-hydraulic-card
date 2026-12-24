@@ -34,6 +34,7 @@ Run `npm run check` before opening a pull request. CI requires `HACS validation`
 - English only, no emojis – in code, docs, commits and pull requests.
 - A pull request opened by a contributor stays theirs. Follow-up work builds on it instead of replacing it.
 - Usability is a core feature. A new option goes into the editor section of its topic (`_formSchema()`: installation and drawing, heating circuits, the sensors, tiles and quick controls, building and costs, timeline and details, display, expert settings), visible without a detour such as a tile choice, with a helper text where the value is not self-explanatory, and into the matching group of the options in `docs/CONFIGURATION.md`. A new feature that needs more than one step gets or extends a guide in `docs/features/`: what it needs, the editor steps, the same in YAML and what to check when it does not appear.
+- A feature starts with a good default, not with an option: the card reads what it can from the preset and the sensors. A new option is the exception, and the pull request says why no default can do the job. It goes into the editor's Expert view unless most installations need it; only then it joins the Simple view (`_simpleSchema()`) and the "Everyday options" table of `docs/CONFIGURATION.md`.
 
 ## What a review should check
 
@@ -47,4 +48,5 @@ Run `npm run check` before opening a pull request. CI requires `HACS validation`
 - Does a new label of the schematic keep the phone view (CONTRIBUTING, "Phone view"): at 360 px it stands at 10 px or more, or it is a secondary value that the phone view leaves out and lists?
 - For a baseline change, look at the pictures in the `drawing-changes` artifact, not only at the fingerprints.
 - Are entity ids backed by evidence, or guessed?
+- Does a new option say why a default cannot do the job, and does it stay in the Expert view unless most installations need it?
 - Can a user find and set the change without reading code: is the option in the editor section of its topic and in the matching group of `docs/CONFIGURATION.md`, and does a feature with prerequisites say in its guide why it may not appear?

@@ -1,9 +1,9 @@
 {
   "preset": "bosch_buderus_heating",
   "reviewed": {
-    "date": "2026-12-08",
-    "at": "2026-12-08T10:37:26Z",
-    "version": "v0.9.4",
+    "date": "2026-12-23",
+    "at": "2026-12-23T11:02:06Z",
+    "version": "v0.9.5",
     "note": "v0.9.3 and v0.9.4: local plant view, heat generator models, counters and contracts; unique id scheme (gateway and local_only signal paths) unchanged in the sampled diff; the 350k-line diff was not read in full (#585). iCom gateways report no compressor status, heat pump type or refrigerant status (#467)."
   },
   "unmapped": {

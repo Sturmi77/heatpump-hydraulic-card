@@ -18,7 +18,7 @@ The other i-regul integrations (`integration_iregul`, `i_regul_heatpump`) name t
 ## Mapped
 
 - Running from `compresseur`, hot water from `eau_chaude_sanitaire` (O@1), as there is no operating-mode entity. `etat` is the status text.
-- `defrost`: `vanne_inversion` (O@10), only while `autorisation_rafraichissement` is off. In the sample frames the valve is on while the unit cools; on the reference installation it went off in the same poll in which the defrost counter stopped.
+- `defrost`: `vanne_inversion` (O@10), only while `autorisation_rafraichissement` is off. The card follows the switch when it changes. In the sample frames the valve is on while the unit cools; on the reference installation it went off in the same poll in which the defrost counter stopped.
 - `flow` / `return` / `volume`: `temperature_depart_condenseur` / `temperature_retour_condenseur` / `debit_chauffage`. `power` / `heat`: `puissance_absorbee` / `puissance_calorifique`.
 - `primary_pump_state`: `circulateur_technique` (O@100), on with the compressor for hot water, heating and cooling.
 - `fan_speed`: `capteur` (O@8), the source output.

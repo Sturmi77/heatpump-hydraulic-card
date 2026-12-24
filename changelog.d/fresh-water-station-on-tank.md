@@ -1,1 +1,0 @@
-- Hot-water preparation `dhw_type: fresh_water_tank`: a fresh-water station on the separate hot-water tank (#414). The tank holds heating water and is charged through the diverter valve; the station stands beside it, and both tanks and the valve stay. Also in the editor, for separate storages.

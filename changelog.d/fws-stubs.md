@@ -1,1 +1,0 @@
-- The pipes from a combined storage to the fresh-water station beside it no longer stand over the right wall of the tank with their round ends: they are drawn under the tank and the station.

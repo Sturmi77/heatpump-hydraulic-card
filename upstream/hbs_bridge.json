@@ -1,0 +1,25 @@
+{
+  "preset": "hbs_bridge",
+  "reviewed": {
+    "date": "2026-12-23",
+    "version": null,
+    "note": "Initial preset from the signal list the bridge's developer posted in #607 (HBS Bridge 2.0.9 on a Hisense AHW-080HCDS1): MQTT discovery unique_id hbs_controller_<MAC>_HP<unit>_<key>, the 18 keys, their domains and discovery names, -127 degC as an unconnected DHW sensor, hvac_mode as the selected mode (AUTO, HEAT, COOL). The bridge firmware is not public; the watched repository is the developer's public H-NET bus documentation, the nearest public source. Not yet checked against a diagnostic report of a real installation."
+  },
+  "unmapped": {
+    "source_volume": "Air-to-water units only.",
+    "source_in": "Air-to-water units only; the outdoor air is mapped as outdoor.",
+    "source_out": "Air-to-water units only.",
+    "brine_pressure": "Air-to-water units only."
+  },
+  "sources": [
+    {
+      "repo": "alex89rm/Hisense-H-NET-Protocol",
+      "branch": "main",
+      "paths": [
+        "README.md",
+        "docs/H-NET_PROTOCOL.md"
+      ],
+      "releases": false
+    }
+  ]
+}

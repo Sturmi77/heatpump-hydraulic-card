@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.24.0-beta.5 – 2026-12-24
+- COP per month: when `tile_sources` gives the heat as a list of counters but the electricity as fewer, the check in the editor and the diagnostic report say so, since the months then divide the heat of all units by the electricity of some (#427).
+- Indoor unit or hydraulic station: `indoor_unit_pump: false` draws the primary pump between the heat pump and the frame, which then leaves out the pump and its labels. The Vaillant presets start with it, since the hydraulic station of an aroTHERM holds the valve and the backup heater but not the pump (#173, buliwyf42).
+- Solarfocus: draw the outdoor unit as a VampAir monoblock by default (`unit_style: vampair`), instead of the generic fan (#761, rolkun).
+
+## 0.24.0-beta.4 – 2026-12-23
+- Add a `hbs_bridge` preset for Hisense Hi-Therma and Hitachi airH₂O 400 heat pumps through HBS Bridge (MQTT discovery, #607). It finds the bridge's entities by their unique id, so renamed entities still map.
+- Presets: `arotherm_ebusd` maps the controller's own buffer and lower tank probes once they read a temperature (integration 1.5.0), `daikin_altherma4` takes power and heat with the backup heater from integration 0.8.0 on, and the hint for a counter without statistics names state class `total` as well as `total_increasing` (#762).
+- Details, energy signature and run comparison open the same way on every width: Details, Energy signature and Compare runs stand in one row, each button shows whether its view is open, a second press or Esc closes it, and the building section folds like the other sections. A tap on a building tile opens the energy signature, a tap on the last heating run its comparison, unless the tile has its own tap action (#764; #763 plans one kind of panel for all three for 0.25.0).
+
+## 0.24.0-beta.3 – 2026-12-23
+- Energy signature: with too few heating days the check in the editor and the diagnostic report say how many days were left out and why, for example a cooling counter or outdoor sensor without daily values (#427, rmalbrecht).
+- `tile_sources` takes a list of counters, for example one per unit of a cascade, and adds them up: in the tiles, the COP, trends, the cost, the COP per month and the energy signature of the building (#427, buliwyf42). A day or month on which one of them has no statistics is left out.
+- vaillant-ebus: the energy signature of the building reads the heating heat the preset adds up from yield and electricity (#427).
+- `energy_total`, `heat_total` and `env_energy` given as a list count with all their members in the tiles; before, only the first one counted.
+- The readiness checks and the diagnostic report name an entity in `tile_sources` that Home Assistant does not have.
+- Hungarian: the energy signature, the storage choice, the editor sections, quick controls, state maps, pumps and the other texts of 0.23 and 0.24 (#560, lzolka).
+- Hungarian: the circulation pump and the label of the energy signature corrected (#560, lzolka).
+- The hot-water coil now ends at the return port of the tank, as it starts at the flow port (#685).
+- EMS-ESP: on indoor units with TC1 the pump of the first heating circuit is PC1 (`pc1on`, else `pc1rate`), also where the boiler reports its heating pump, which is PC0, the pump of the heat pump (#718). Without TC1 the heating pump stays the circuit pump.
+- With `theme: auto` the card takes the card style of the Home Assistant theme: `--ha-card-background`, its backdrop filter, border and shadow, so translucent themes such as Liquid Glass and card-mod styles reach it (#720). `night` and `contrast` keep their own background.
+- Phone view: the name of a unit at the buffer stands in the middle of its box instead of over the upper edge (#731).
+- Phone view: the "N values hidden" line no longer comes and goes on every update, and the list of left-out values stays closed until its button opens it (#748).
+- Documentation: the configuration page starts with the everyday options, each with the editor view that offers it, and the FAQ answers how to hide a part the preset draws, why values are missing on a phone, which theme follows the dashboard and which way round `mode_map` is written (#693).
+- Hot-water preparation `dhw_type: fresh_water_tank`: a fresh-water station on the separate hot-water tank (#414, #691, SchwaFa). The tank holds heating water and is charged through the diverter valve; the station stands beside it, and both tanks and the valve stay. Also in the editor, for separate storages.
+- The pipes from a combined storage to the fresh-water station beside it no longer stand over the right wall of the tank with their round ends: they are drawn under the tank and the station.
+- Indoor unit or hydraulic station: `indoor_unit: true` (Installation and drawing, Expert view) draws a frame between the heat pump and the storage around the diverter valve, moves the backup heater into it and shows the unit's own power from the new key `indoor_unit_power`. The aroTHERM (ebusd) preset maps the power of the hydraulic station there (#173).
+- Mixed heating circuits: each places its pump and flow meter before or after the mixer on its own. Supply, mixed flow and the return bypass are animated separately, with an optional second meter and an estimate from the mixer that only drives the animation (#659, Thyraz).
+- A parallel buffer's shared supply takes its colour from the first unmixed circuit with a value while the buffer's top temperature is unavailable (#659, Thyraz).
+- Outdoor unit drawing `panasonic_l` for the anthracite Panasonic Aquarea L generation (R290); the HeishaMon preset selects it when it finds an L-generation model or device (#747, ViRuSTriNiTy).
+- The bend of the heat pump return is rounded where no hot-water tank, parallel boiler or hydraulic separator joins it (#746, ViRuSTriNiTy).
+- New preset `solarfocus` for the home-assistant-solarfocus integration (Solarfocus VampAir, #653, rolkun).
+- Solarfocus: also map the buffer and boiler state codes other Solarfocus controller generations would report (200+), defensively - this preset only ever detects a VampAir.
+- Solarfocus: a second heating circuit is left unmapped instead of repeating the first one's entities; map `hc2_*` by hand.
+- Solarfocus: map the heating circuit's flow temperature from the `climate` entity, and its mode from the live `hc_state` instead of the configured `hc_heating_mode` scope.
+- Storage set to Automatic: a series buffer whose temperature sensors are mapped is now drawn without `series_buffer: true`, and a new card from the card picker shows flow rates in the unit of its flow sensor (#693).
+
 ## 0.24.0-beta.2 – 2026-12-20
 - The preset list and the helper below it name the same number of found entities: each live entity counts once, an unavailable one not at all (#145).
 - Feature checks (#681): the editor now says why the timeline, the COP per month, the lowest brine, the cost and the units of a cascade are not shown, as it does for the energy signature: **ready** or **not ready yet** with one line per prerequisite (the entity it reads, its statistics, the history or the months found) in the section of the feature. The diagnostic report lists the same lines under "Features".
