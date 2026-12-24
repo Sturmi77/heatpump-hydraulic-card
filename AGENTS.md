@@ -20,7 +20,7 @@ npm run topology:update              # only when the drawing changes on purpose,
 npm run dev                          # demo at http://127.0.0.1:4173/demo/
 ```
 
-Run `npm run check` before opening a pull request. CI requires `HACS validation`, `Quality`, `Browser / chromium` and `Browser / firefox`.
+Before opening a pull request, run `npm run syntax` and the self-test and topology test in one browser (`npm run test:chromium`); CI runs the full gate on every pull request. CI requires `HACS validation`, `Quality`, `Browser / chromium` and `Browser / firefox`, on a branch that is up to date with `main`. Pull requests are merged with a merge commit; squash and rebase merges are switched off.
 
 ## Rules for every pull request
 

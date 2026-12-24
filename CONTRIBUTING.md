@@ -19,11 +19,14 @@ npm run dev
 
 ## Checks
 
-Run the complete local gate before opening a pull request:
+Before opening a pull request, run the fast static checks and one browser:
 
 ```bash
-npm run check
+npm run syntax
+npm run test:chromium
 ```
+
+CI runs the complete gate (`npm run check`: syntax, i18n, coverage, upstream, release check, Chromium and Firefox) on every pull request; run it locally too if you like.
 
 For a faster loop, use `npm run test:chromium`, `npm run test:firefox`, or the interactive `npm run test:ui`. A failed browser test keeps a trace, screenshot, video and text log in `test-results/`; open the HTML summary with `npx playwright show-report`.
 
@@ -115,7 +118,7 @@ Languages are built into the card and may be partial. [docs/TRANSLATING.md](docs
 
 The release attaches a minified copy of the card, not the readable file in `dist/` (#695). `npm run build:release` builds it with esbuild into `build/heatpump-hydraulic-card.js` and puts the source map `heatpump-hydraulic-card.js.map` beside it; HACS downloads both into the card's folder, so a stack trace in the browser's developer tools points to the readable lines. The card is minified as a classic script: its top-level names stay, only local names are shortened, and no syntax is lowered. `npm run release:check` builds the asset as well and checks that it carries the version, the element names and the link to its map and that it is at least 25 % smaller with gzip. In CI the job `Browser / chromium / release asset` runs the self-test and the topology test against it; locally, `HFC_ASSET=build/heatpump-hydraulic-card.js npm run test:chromium` does the same.
 
-The recommended required checks for the default branch are `HACS validation`, `Quality`, `Browser / chromium` and `Browser / firefox`.
+The default branch requires `HACS validation`, `Quality`, `Browser / chromium` and `Browser / firefox` on a branch that is up to date with `main`. Pull requests are merged with a merge commit; squash and rebase merges are switched off, so the commits of a pull request stay as they are.
 
 ## Scope of the drawing
 
