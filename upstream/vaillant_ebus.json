@@ -1,8 +1,9 @@
 {
   "preset": "vaillant_ebus",
   "reviewed": {
-    "date": "2026-12-13",
-    "version": "v1.18.3",
+    "date": "2026-12-23",
+    "at": "2026-12-23T11:02:15Z",
+    "version": "v1.19.0",
     "note": "Built from vaillant-ebus 1.18.3: translation keys from backend/entity_name_keys.py (generated from the English register names, circuit and zone numbers as placeholders), register meta and units from backend/register_map_heat_pump.py and register_map_controller.py, the derived Energy Manager State from sensor.py and backend/models.py; checked against the mapping and the pitfalls of a flexoTHERM HMU00 with VRC 700 in #634."
   },
   "unmapped": {

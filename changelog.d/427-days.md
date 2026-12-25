@@ -1,1 +1,0 @@
-- Energy signature: with too few heating days the check in the editor and the diagnostic report say how many days were left out and why, for example a cooling counter or outdoor sensor without daily values (#427, rmalbrecht).

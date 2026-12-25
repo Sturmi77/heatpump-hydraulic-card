@@ -1,0 +1,1 @@
+- Dutch complete for 0.24.0-beta.5: the energy signature and the building tiles, the "why is something missing" panel, the checks in the editor, state maps, absent pumps, the indoor unit and the series buffer sensors, by sebastiaan001.

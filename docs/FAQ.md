@@ -68,6 +68,56 @@ Some things the integration cannot tell, and the drawing depends on them. Then t
 
 The preview shows your answer at once; nothing is saved until you press *Save*, and *Cancel* keeps the saved card. "I don't know" leaves the card as the preset draws it. An answered question is not asked again; the same options are under *Advanced*.
 
+## The card draws a part my installation does not have (buffer, pump, battery)
+
+The preset draws what the integration could have; some parts it cannot rule out. Each can be left out in the editor, in the Simple view as well ([Installation and drawing](features/installation.md)):
+
+- **A buffer:** set **Storage and hydraulic separation** to **No buffer: the circuits hang on the heat pump** (`storage: direct`). This also hides a buffer whose sensors the preset maps.
+- **A pump**, for example on a circuit that has none: tick it under **Pumps that do not exist** (`pumps: { hide: [hc2] }`; the names are `primary`, `hc` to `hc6`, `dhw` and `circulation`). The pump is then drawn nowhere and its entities are not used.
+- **A battery, PV or the grid:** these come from the Energy dashboard of Home Assistant, and a source the dashboard does not have is not drawn. To show other sources than the dashboard's, map the heat pump's own share of each source you want as `pv`, `battery` or `grid`: as soon as one of them is mapped, the card draws only the sources you mapped. `power_sources: manual` without any of them draws none ([Where the numbers come from](CONFIGURATION.md#where-the-numbers-come-from)).
+
+Hot water or a ground loop that you do not have: see [the disabled entities above](#the-editor-lists-disabled-entities-my-installation-does-not-need-hot-water-brine).
+
+```yaml
+storage: direct
+pumps:
+  hide: [hc2, circulation]
+```
+
+## Some values are missing on my phone
+
+Below about 500 px the card shows the phone focus: the key values (heat output, COP, flow and return, the rooms) grow, and the other values move to one line under the schematic. A value that would be smaller than 10 px is left out instead of shrunk. The line **N values hidden · Show** under the schematic names them, and a tap on a value of the drawing opens its entity as before ([Phone view](CONFIGURATION.md#display)).
+
+If you need more of them on the phone:
+
+- **Narrow cards (below 500 px)** in the editor (**Display**), `narrow` in YAML: **All values** (`all`) always keeps the tank sub-values, the hot-water target, the circuit returns and the flow rates, and the other values where there is room; **Key values only** (`minimal`) leaves them all out.
+- The full-screen button shows the card at the size of the screen.
+- On a tablet or a wider column the card switches back by itself above 500 px.
+
+## "Night" or "Automatic" theme?
+
+- **Automatic (follows the dashboard)**, `theme: auto` (default): the card takes the background and the text colours of your Home Assistant theme, so it is dark on a dark dashboard and light on a light one.
+- **Night (own dark blue)**, `theme: night`: the card's own dark colours, whatever the dashboard uses. For a wall tablet that should stay dark on a light dashboard.
+- **High contrast**, `theme: contrast`: black text and lines on white, with stronger pipes and colours.
+
+If you expected "Night" to follow a dark dashboard theme: that is what **Automatic** does. The pipe and tank colours can be changed in all three with the `--hfc-*` variables ([Layout, actions and colours](CONFIGURATION.md#layout-actions-and-colours)).
+
+## Which way round is `mode_map` written?
+
+The state your entity reports on the left, the card's mode on the right:
+
+```yaml
+mode_map:
+  heat_compressor_active: heating   # what the entity says: what the card shows
+  hwc_compressor_active: dhw
+  deicing_active: defrost
+  standby: idle
+```
+
+The card's modes are `heating`, `dhw`, `cooling`, `defrost`, `idle`, `off`, `blocked`, `frost`, `circulate`, `legionella` and `trailing`. Written the other way round, the card never sees a state it knows, shows "ready" and the water stands. A preset brings its own map; `mode_map` is only needed for your own `mode` entity, or for a state the preset does not know yet, and it is merged over the preset's map.
+
+In the editor you do not have to write it: switch to the **Expert** view, and under **Expert settings** each state the entity reports gets a choice, and the state it reports now is marked. The editor writes only the states that differ from the preset and names a map that is written the wrong way round. `dhw_mode_map`, `buffer_mode_map` and `hc_mode_map` work the same way ([Expert settings](CONFIGURATION.md#expert-settings)).
+
 ## A stat tile stays empty or shows "–"
 
 Tiles for today, the week, the month or the year read the period from the long-term statistics of a total counter. Home Assistant keeps those statistics only for sensors with a `state_class`; check the attributes of the counter under *Developer tools → States*. Energy counters need `total` or `total_increasing`. Start and hour counters also work with `measurement` (myPyllant reports them that way): since they only count up, the card takes the period from their highest and lowest value. Without a `state_class`, map a counter of the period itself, or a total counter that has one, with `tile_sources` ([Stat tiles](CONFIGURATION.md#stat-tiles)). A newly mapped counter fills its periods as Home Assistant collects statistics.

@@ -1,0 +1,1 @@
+- Preset `arotherm_ebusd`: heating circuits 2 and 3 with their zones, for installations with several circuits in arotherm-genia-ebusd 1.5.0 or newer (#547). Flow, target, pump, mixer, room temperature, target and humidity come from the integration, and the operating mode of each zone is a quick control. A new card draws the circuits it finds; on an existing card set `hc_count`.

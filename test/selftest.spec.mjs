@@ -156,22 +156,32 @@ test.describe('topology test', () => {
 
 // Nightly layout sweep (.github/workflows/layout-nightly.yml): the long-text passes of the topology test once per built-in
 // language at the card width HFC_SWEEP_WIDTH (pixels). Skipped in the normal run. HFC_SWEEP_LANGS (comma-separated) narrows it.
-test('layout sweep passes', async ({ page }, testInfo) => {
-  const width = Number(process.env.HFC_SWEEP_WIDTH);
-  test.skip(!width, 'nightly only: set HFC_SWEEP_WIDTH');
-  test.setTimeout(3_600_000);
-  await page.goto('/test/topology.html?only=^$');
-  await expect(page.locator('#result')).toHaveText(/^(PASS|FAIL)$/, { timeout: 60_000 });
-  const langs = (process.env.HFC_SWEEP_LANGS || '').split(',').map((l) => l.trim()).filter(Boolean);
-  if (!langs.length) langs.push(...await page.evaluate(() => Object.keys(HFC_LANGUAGES)));
-  const failed = [];
-  for (const lang of langs) {
-    await page.goto(`/test/topology.html?sweep&lang=${encodeURIComponent(lang)}&width=${width}`);
-    const result = page.locator('#result');
-    await expect(result).toHaveText(/^(PASS|FAIL)$/, { timeout: 900_000 });
-    const log = (await page.locator('#log').textContent())?.trim() || '(no topology log)';
-    await testInfo.attach(`sweep-${lang}-${width}.log`, { body: Buffer.from(log), contentType: 'text/plain' });
-    if ((await result.textContent())?.trim() !== 'PASS') failed.push(`${lang} at ${width} px:\n${log}`);
+// The languages are dealt to SWEEP_PARTS tests that run side by side on Playwright's workers (two on a GitHub runner): in one
+// test, the 360 px sweep in Firefox had grown past the job's 60 minutes (#731).
+const SWEEP_PARTS = 4;
+test.describe('layout sweep', () => {
+  test.describe.configure({ mode: 'parallel' });
+  for (let part = 0; part < SWEEP_PARTS; part++) {
+    test(`layout sweep passes: part ${part + 1} of ${SWEEP_PARTS}`, async ({ page }, testInfo) => {
+      const width = Number(process.env.HFC_SWEEP_WIDTH);
+      test.skip(!width, 'nightly only: set HFC_SWEEP_WIDTH');
+      test.setTimeout(3_600_000);
+      await page.goto('/test/topology.html?only=^$');
+      await expect(page.locator('#result')).toHaveText(/^(PASS|FAIL)$/, { timeout: 60_000 });
+      let langs = (process.env.HFC_SWEEP_LANGS || '').split(',').map((l) => l.trim()).filter(Boolean);
+      if (!langs.length) langs = await page.evaluate(() => Object.keys(HFC_LANGUAGES));
+      langs = langs.filter((_, n) => n % SWEEP_PARTS === part);
+      test.skip(!langs.length, 'no language left for this part');
+      const failed = [];
+      for (const lang of langs) {
+        await page.goto(`/test/topology.html?sweep&lang=${encodeURIComponent(lang)}&width=${width}`);
+        const result = page.locator('#result');
+        await expect(result).toHaveText(/^(PASS|FAIL)$/, { timeout: 900_000 });
+        const log = (await page.locator('#log').textContent())?.trim() || '(no topology log)';
+        await testInfo.attach(`sweep-${lang}-${width}.log`, { body: Buffer.from(log), contentType: 'text/plain' });
+        if ((await result.textContent())?.trim() !== 'PASS') failed.push(`${lang} at ${width} px:\n${log}`);
+      }
+      expect(failed.length, failed.join('\n\n')).toBe(0);
+    });
   }
-  expect(failed.length, failed.join('\n\n')).toBe(0);
 });

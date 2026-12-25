@@ -1471,4 +1471,71 @@ setups.push({
   },
 });
 
+// Hisense Hi-Therma through HBS Bridge (#607): MQTT discovery, entities found by unique_id hbs_controller_<bridge MAC>_HP<unit>_<key>.
+// Keys, names and the example entity ids of the backup and DHW signals are from the bridge's developer in #607 (an AHW-080HCDS1 named
+// "Terrazza", unit HP8); the other entity ids follow the discovery names the same way. The MAC is made up.
+const hbsSignals = {
+  hvac_mode: 'select.terrazza_ahw_080hcds1_mode', ambient_temp: 'sensor.terrazza_ahw_080hcds1_ambient_out_temp',
+  heating_auxiliary_heater: 'binary_sensor.terrazza_ahw_080hcds1_heating_auxiliary_heater',
+  heating_auxiliary_heater_stage: 'sensor.terrazza_ahw_080hcds1_heating_auxiliary_heater_stage',
+  heating_auxiliary_heater_load: 'sensor.terrazza_ahw_080hcds1_heating_auxiliary_heater_load',
+  dhw_tank_heater: 'binary_sensor.terrazza_ahw_080hcds1_dhw_tank_heater', dhw_active: 'binary_sensor.terrazza_ahw_080hcds1_dhw_active',
+  dhw_3way_valve: 'binary_sensor.terrazza_ahw_080hcds1_dhw_3_way_valve', dhw_temp: 'sensor.terrazza_ahw_080hcds1_dhw',
+  defrost: 'binary_sensor.terrazza_ahw_080hcds1_defrost', frequency: 'sensor.terrazza_ahw_080hcds1_inverter_pwm',
+  water_temp: 'sensor.terrazza_ahw_080hcds1_water_temperature', water_inlet_temp: 'sensor.terrazza_ahw_080hcds1_water_inlet_temp',
+  water_flow_smh: 'sensor.terrazza_ahw_080hcds1_water_flow', water_pump_speed: 'sensor.terrazza_ahw_080hcds1_water_pump_speed',
+  electric_power: 'sensor.terrazza_ahw_080hcds1_electric_power', thermal_power: 'sensor.terrazza_ahw_080hcds1_thermal_power',
+  cop: 'sensor.terrazza_ahw_080hcds1_cop',
+};
+const hbsReg = Object.fromEntries(Object.entries(hbsSignals).map(([key, id]) => [id,
+  { platform: 'mqtt', unique_id: `hbs_controller_A0B1C2D3E4F5_HP8_${key}`, device_id: 'hbs-terrazza' }]));
+const hbsStates = (s) => {
+  const v = (key, value, unit) => [hbsSignals[key], unit ? [value, unit] : value];
+  const pick = (o) => o[s];
+  return Object.fromEntries([
+    [hbsSignals.hvac_mode, { state: 'HEAT', attributes: { friendly_name: 'Terrazza AHW-080HCDS1 Mode', options: ['AUTO', 'HEAT', 'COOL'] } }],
+    v('ambient_temp', '4.5', '°C'),
+    v('heating_auxiliary_heater', 'off'), v('heating_auxiliary_heater_stage', '0'), v('heating_auxiliary_heater_load', '0', '%'),
+    v('dhw_tank_heater', 'off'),
+    v('dhw_active', s === 'dhw' ? 'on' : 'off'), v('dhw_3way_valve', s === 'dhw' ? 'on' : 'off'),
+    v('dhw_temp', pick({ heat: '46.5', dhw: '49.0', defrost: '46.0', idle: '45.5' }), '°C'),
+    v('defrost', s === 'defrost' ? 'on' : 'off'),
+    v('frequency', pick({ heat: '42', dhw: '58', defrost: '35', idle: '0' }), 'Hz'),
+    v('water_temp', pick({ heat: '36.0', dhw: '51.5', defrost: '24.0', idle: '30.0' }), '°C'),
+    v('water_inlet_temp', pick({ heat: '31.0', dhw: '46.0', defrost: '28.0', idle: '29.5' }), '°C'),
+    v('water_flow_smh', pick({ heat: '1.32', dhw: '1.32', defrost: '1.32', idle: '0.00' }), 'm³/h'),
+    v('water_pump_speed', pick({ heat: '68', dhw: '75', defrost: '68', idle: '0' }), '%'),
+    v('electric_power', pick({ heat: '1.62', dhw: '2.35', defrost: '0.90', idle: '0.00' }), 'kW'),
+    v('thermal_power', pick({ heat: '7.6', dhw: '8.4', defrost: '0.0', idle: '0.0' }), 'kW'),
+    v('cop', pick({ heat: '4.7', dhw: '3.6', defrost: '0.0', idle: '0.0' })),
+  ]);
+};
+setups.push({
+  name: 'Hisense Hi-Therma', sub: 'HBS Bridge over MQTT, entities by unique_id, hot-water tank',
+  states: hbsStates,
+  registry: hbsReg,
+  config: { preset: 'hbs_bridge', title: 'Hi-Therma', hc_type: 'underfloor' },
+});
+
+// Pump of the fresh-water station (fws_pump_state): drawn on the flow pipe between the tank and the station (appended, so earlier demos keep their index).
+setups.push({
+  name: 'Combined storage, fresh-water station with pump', sub: 'no preset: layered tank, fresh-water station with its own pump (fws_pump_state)',
+  states: (s) => ({ ...combinedStates(s), 'binary_sensor.cs_fws_pump': s === 'idle' ? 'off' : 'on' }),
+  config: { ...combinedSetup.config, dhw_type: 'fresh_water', hc_type: 'underfloor', entities: { ...combinedSetup.config.entities, fws_pump_state: 'binary_sensor.cs_fws_pump' } },
+});
+const stationTankSetup = setups.find((s) => s.name === 'Fresh-water station on the hot-water tank');
+setups.push({
+  name: 'Fresh-water station on the hot-water tank with pump', sub: 'ViCare, station on the hot-water tank with its own pump (fws_pump_state)',
+  states: (s) => ({ ...stationTankSetup.states(s), 'binary_sensor.fws_pump': s === 'idle' ? 'off' : 'on' }),
+  registry: stationTankSetup.registry,
+  config: { ...stationTankSetup.config, entities: { ...stationTankSetup.config.entities, fws_pump_state: 'binary_sensor.fws_pump' } },
+});
+
 const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];
+
+// A boiler on its own loop into the buffer (boiler_own_loop, e.g. a wood stove): no pipe of the heat pump is touched (appended).
+setups.push({
+  name: 'Combined storage, boiler on its own loop', sub: 'no preset: a wood stove charges the combined storage on its own flow and return (boiler_own_loop)',
+  states: (s) => ({ ...combinedStates(s), 'binary_sensor.cs_stove': s === 'idle' ? 'off' : 'on', 'sensor.cs_stove_flow': ['62.0', '°C'] }),
+  config: { ...combinedSetup.config, boiler_own_loop: true, entities: { ...combinedSetup.config.entities, boiler_state: 'binary_sensor.cs_stove', boiler_flow: 'sensor.cs_stove_flow' } },
+});

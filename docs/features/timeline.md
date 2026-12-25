@@ -1,6 +1,6 @@
 # Timeline and runs
 
-A strip under the drawing shows the operating mode of the last hours: heating, hot water, cooling, defrost, standby. A tap on an operating period opens its run: duration, phases, temperatures, electricity, heat and COP of that run, and for a heating run a comparison with earlier runs. On a phone, "Compare runs" beside the Details toggle selects the last complete heating run and opens its comparison. The legend under the timeline keeps one line there; "+N" at its end shows the entries that do not fit.
+A strip under the drawing shows the operating mode of the last hours: heating, hot water, cooling, defrost, standby. A tap on an operating period opens its run: duration, phases, temperatures, electricity, heat and COP of that run, and for a heating run a comparison with earlier runs. "Compare runs" in the row of the details selects the last complete heating run and opens its comparison, on every width; a tap on the `last_heating_run` tile does the same. A second press or **Esc** closes it again. The legend under the timeline keeps one line there; "+N" at its end shows the entries that do not fit.
 
 ## What it needs
 

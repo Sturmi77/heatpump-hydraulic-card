@@ -40,6 +40,8 @@ What each key does:
 - `defrost` (one entity or a list): while it says defrost and the unit runs, the unit adds no heat and shows no live COP, since its heat value is from before the defrost. The heat pump box shows the defrost of the units at the valve only; the box of the unit at the buffer shows its own. The timeline, the runs and the defrost counts take every unit.
 - `mode`, `fan_speed`, `source_in`, `flow`, `return`: used for the unit at the buffer. The heat pump box keeps using the card's own `mode`, `fan_speed`, `source_in`, `flow` and `return` for the units at the valve.
 
+When unit 1 goes through a hydraulic station with the backup heater and the diverter valve, and the unit at the buffer bypasses it, `indoor_unit: true` draws the station as a frame around the valve; the unit at the buffer stays outside it. The primary pump of a Vaillant aroTHERM is in the outdoor unit, so the Vaillant presets draw it outside the frame (`indoor_unit_pump: false`). Map the station's own power meter to `indoor_unit_power` to show it in the frame ([Installation and drawing](installation.md)).
+
 ## Check in the editor
 
 With `units`, the editor shows **Units of the cascade** after the installation: one line per unit. A unit passes when its power and heat entities exist and report numbers; a running unit whose heat value is older than its limit is a warning that names `heat_max_age`. The diagnostic report lists the same lines under **Features**.

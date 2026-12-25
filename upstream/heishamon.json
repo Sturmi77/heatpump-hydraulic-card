@@ -1,9 +1,9 @@
 {
   "preset": "heishamon",
   "reviewed": {
-    "date": "2026-12-08",
-    "at": "2026-12-08T10:37:24Z",
-    "version": "2.15.1",
+    "date": "2026-12-23",
+    "at": "2026-12-23T11:02:10Z",
+    "version": "2.16.5",
     "note": "2.15.1: desired state kept across MQTT retries, numeric zero in MQTT statistics no longer unknown; entity ids and states unchanged (#588). Still not mapped (#471): the bivalent boiler contact TOP164 (enabled everywhere, would draw a boiler where there is none) and SG Ready TOP149 (the enable setting, not the state)."
   },
   "unmapped": {

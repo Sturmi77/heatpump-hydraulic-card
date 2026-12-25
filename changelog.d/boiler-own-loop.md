@@ -1,0 +1,1 @@
+- Boiler: the new option `boiler_own_loop` draws a second heat generator that is not connected to the heat pump (for example a wood stove) as its own loop into the buffer or combined storage.

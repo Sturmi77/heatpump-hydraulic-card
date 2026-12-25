@@ -5,7 +5,7 @@ The card works out how the house loses heat from the daily statistics that Home 
 - **Heat loss** (`building_loss`): the heat loss coefficient H in W/K, how many watts the house needs per kelvin between inside and outside, with its uncertainty and R².
 - **Heating limit** (`building_limit`): the outdoor temperature at which the house needs no more heating, beside the limit set in the controller.
 - **Heating load** (`building_load`): the heating power at the design outdoor temperature, with the loss of the house beside it, the value to compare with a heat load calculation to EN 12831.
-- **Energy signature**: a chart in the details, section "Building", button "Energy signature": one point per heating day, the line through them, the loss of the house and the free heat between them. On a phone, "Energy signature" beside the closed Details toggle opens it directly.
+- **Energy signature**: a chart in the details, section "Building", button "Energy signature": one point per heating day, the line through them, the loss of the house and the free heat between them. The button "Energy signature" in the row of the details opens it on every width, as does a tap on the heat loss, heating limit or heating load tile (unless the tile has its own `tap_action`). A second press or **Esc** closes it.
 
 ![The three building tiles and the energy signature in the details of the card (demo data)](../energy-signature.png)
 

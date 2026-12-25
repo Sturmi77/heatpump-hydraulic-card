@@ -1,0 +1,1 @@
+- PV, battery and grid: the name and the power value now stand above their badge, so the power flow lines no longer run through them.

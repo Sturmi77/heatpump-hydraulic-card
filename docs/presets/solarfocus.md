@@ -16,6 +16,8 @@ The integration builds translation keys as `<prefix>_<key>` with no component in
 
 Detection needs `hp_vampair_state`, a heat-pump register the integration only has on a VampAir - a Therminator, Pellet Elegance or Ecotop (biomass/pellet systems the same integration also supports) is never detected by this preset.
 
+The outdoor unit draws as a VampAir monoblock by default (`unit_style: vampair`, after a drawing of a live installation) - set `unit_style` in the configuration to use a different drawing for a Solarfocus-branded unit of another shape (Therminator, Pellet Elegance, Ecotop are biomass/pellet systems without this kind of outdoor unit).
+
 ## Mapped
 
 - Heat pump status/mode (`vampair_state`), electrical power, heating thermal power, supply and return temperature, flow rate, outdoor temperature, defrost, compressor speed, electrical and thermal energy totals.
