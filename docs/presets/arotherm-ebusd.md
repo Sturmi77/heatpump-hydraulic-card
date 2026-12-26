@@ -28,13 +28,13 @@ What you get:
 - the hot-water tank, its target (number, else the water heater), the hot-water mode and the circulation schedule (calendar)
 - the controller's own storage probes (integration 1.5.0 or newer): `hwc_storage_temp_bottom` as `dhw_bottom`, `hc_storage_temp_top` and `hc_storage_temp_bottom` as `buffer_top` and `buffer_bottom`. The integration creates them disabled and enables each one once it reads a temperature; the card maps a probe only while it reads one, so an installation without a buffer probe draws no buffer. With `storage: auto` a reading buffer probe draws a parallel buffer; set `storage` if yours is a series buffer.
 - the one-time hot-water charge (`dhw_boost_switch`, `dhw_once`) and the away mode (`holiday_mode_switch`, `program`: on is holiday)
-- heating circuit 1: flow, target flow, pump and mixer movement; zone 1: room temperature, target and humidity
+- heating circuits 1 to 3: flow, target flow, pump and mixer movement; zones 1 to 3: room temperature, target and humidity. Circuits 2 and 3 need integration 1.5.0 or newer with that number of heating circuits set in it. A new card takes the number over; on an existing card set `hc_count: 2` or `3`. The mixer movement of circuits 2 and 3 is disabled by default: enable the sensor in Home Assistant to see the mixer. A VRC 700 has no humidity for zones 2 and 3.
 - system pressure, solar collector and solar pump
 - SG Ready from the hydraulic station (`sg_ready_status`, integration 1.4.1 or newer): `pv_boost` is boost, `evu_lock` and `evu_lock_pv_boost` are blocked
 - compressor hours and starts, hot-water hours and starts of the backup heater
 - lifetime total of the electricity of outdoor unit and hydraulic station (`energy_total`)
 - tiles: electricity in total, per use and for cooling, heat per use, the integration's lifetime COP for heating and hot water and EER for cooling, the energy of the backup heater, compressor starts and hours in total and per use (heating, hot water, cooling starts), the solar thermal yield (disabled by default in the integration)
-- quick controls: the operating mode of zone 1, the hot-water mode and target, the one-time charge and the away mode
+- quick controls: the heating mode of each zone, the hot-water mode and target, the one-time charge and the away mode
 - refrigerant circuit: evaporation and condensation, suction gas and hot gas, the liquid at the condenser outlet (`condensate_temp`), high pressure, expansion valve position, superheat and subcooling
 - the current error of the outdoor unit, the hydraulic station, the controller, the VR 70 and the VR 71 (integration 1.5.0 or newer; each reads `OK` without one) and the integration's fault sensor as the error chip
 
@@ -48,5 +48,4 @@ What you get:
 - **Heat total and total COP:** the integration counts heat per use only (`energy_thermal_hc`, `energy_thermal_hwc`), and `heat_total` and the heat tile read one counter each. They show as the tiles heat heating and heat hot water, with the integration's COP per use. A template sensor of your own that adds both counters (state class `total_increasing`) can be mapped as `heat_total`.
 - **Environmental yield:** exists per use (`energy_env_yield_hc`, `energy_env_yield_hwc`) and as the controller's total (`bass3_yield_total`); not mapped, since its relation to the electricity counter of both units is not documented.
 - **Mode fallback:** while the outdoor unit's status code is unavailable, the controller's coarse operating state is the mode; the card resolves again when the status code drops out or comes back.
-- **Further circuits:** the integration reports heating circuit 1 and zone 1 only; circuits 2 and 3 come with its v1.5.0.
 - **Backup heater hours and starts for heating:** `aux_hours` and `aux_starts` read one entity each, the hot-water counters; the heating counters (`stats_vwzio_heater_hc_hours`, `stats_vwzio_heater_hc_starts`) can be put on tiles as entities.

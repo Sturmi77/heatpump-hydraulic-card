@@ -2212,9 +2212,44 @@
     card.hass = hass(); await wait(5);
     check(card._sgReadyState() === 'boost', `aroTHERM: pv_boost is SG Ready boost (${card._sgReadyState()})`);
     card.remove();
-    // Only one heating circuit: a second one gets no copy of circuit 1.
+    // An installation with one heating circuit: a second one gets no copy of circuit 1, and a new card draws one.
     const two = C._resolve({ preset: 'arotherm_ebusd', hc_count: 2 }, hass()).entities;
     check(!two.hc2_flow && !two.hc2_pump && two.hc_flow === `sensor.${ctl}_vorlauftemperatur_heizkreis_1`, `aroTHERM: circuit 2 stays empty (${two.hc2_flow})`);
+    check(C.getStubConfig(hass()).hc_count === undefined, `aroTHERM: one circuit, so a new card gets no hc_count (${C.getStubConfig(hass()).hc_count})`);
+    // Integration 1.5.0: circuits 2 and 3 with zones 2 and 3, created only where they are set up. The pump of circuit 1 is a
+    // sensor, those of circuits 2 and 3 are binary sensors; a VRC 700 has no humidity for zones 2 and 3 (#547, R91g).
+    const more = [2, 3].map((n) => {
+      const ids = { flow: `sensor.${ctl}_vorlauftemperatur_heizkreis_${n}`, setpoint: `sensor.${ctl}_berechnete_vorlauf_solltemperatur_heizkreis_${n}`,
+        pump: `binary_sensor.${ctl}_pumpenstatus_heizkreis_${n}`, room: `sensor.${ctl}_raumtemperatur_zone_${n}`,
+        room_target: `sensor.${ctl}_effektive_raum_solltemperatur_zone_${n}` };
+      add(ids.flow, `hc${n}_flow_temp`, String(26 + n), '°C'); add(ids.setpoint, `hc${n}_actual_flow_temp_desired`, String(27 + n), '°C');
+      add(ids.pump, `hc${n}_pump_status`, n === 2 ? 'on' : 'off');
+      add(ids.room, `z${n}_room_temp`, String(18 + n), '°C'); add(ids.room_target, `z${n}_actual_room_temp_desired`, '20', '°C');
+      if (n === 2) {
+        ids.mixer_opening = `sensor.${ctl}_mischerbewegung_heizkreis_2`; ids.room_humidity = `sensor.${ctl}_raumluftfeuchtigkeit_zone_2`;
+        add(ids.mixer_opening, 'hc2_mixer_movement', '12'); add(ids.room_humidity, 'z2_room_humidity', '51', '%');
+      }
+      add(`select.${ctl}_betriebsart_zone_${n}`, `z${n}_op_mode`, 'auto');
+      return { n, ids };
+    });
+    const threeCfg = { preset: 'arotherm_ebusd', hc_count: 3 };
+    const three = C._resolve(threeCfg, hass()); const te = three.entities;
+    check(more.every(({ n, ids }) => Object.entries(ids).every(([k, id]) => te[`hc${n}_${k}`] === id)) && !te.hc3_mixer_opening && !te.hc3_room_humidity
+      && te.hc_flow === `sensor.${ctl}_vorlauftemperatur_heizkreis_1` && te.hc_pump === `sensor.${ctl}_pumpenstatus_heizkreis_1`
+      && te.room === `sensor.${ctl}_raumtemperatur_zone_1` && te.system_pressure === `sensor.${ctl}_anlagen_wasserdruck` && !te.hc2_pressure,
+    `aroTHERM: circuits 2 and 3 read their own flow, target, pump, mixer and zone (${te.hc2_pump} / ${te.hc3_room})`);
+    check(three.presetControls.slice(0, 4).join() === [`select.${ctl}_betriebsart_zone_1`, `select.${ctl}_betriebsart_zone_2`, `select.${ctl}_betriebsart_zone_3`,
+      `select.${ctl}_warmwasserbetriebsart`].join(), `aroTHERM: the operating mode of each zone is a quick control (${three.presetControls.join(', ')})`);
+    check(C.getStubConfig(hass()).hc_count === 3, `aroTHERM: a new card draws the three circuits of the integration (${C.getStubConfig(hass()).hc_count})`);
+    const threeFound = C._checks(threeCfg, hass(), three).map((f) => `${f.key}:${f.code}`);
+    check(!threeFound.length, `aroTHERM: three circuits pass the plausibility checks (${threeFound.join(', ')})`);
+    set(`sensor.${ou}_betriebsstatus_ausseneinheit_live_monitor`, 'heat_compressor_active');
+    const threeCard = mount(threeCfg, hass()); await wait(20);
+    const pumps = threeCard._flowModel().circuits.map((c) => !!c.pump).join();
+    check(pumps === 'true,true,false', `aroTHERM: the pumps of the circuits run on their own, sensor or binary sensor (${pumps})`);
+    const texts = [...threeCard.shadowRoot.querySelectorAll('svg text')].map((t) => t.textContent);
+    check(['28.0', '29.0'].every((v) => texts.some((t) => t.startsWith(v))), 'aroTHERM: the flow temperatures of circuits 2 and 3 are in the drawing');
+    threeCard.remove();
     check(!detects('arotherm_ebusd', { 'sensor.x_flow': '30' }, { 'sensor.x_flow': { platform: 'other', translation_key: 'flow_temp_precision' } }),
       'aroTHERM: a flow sensor of another platform is not arotherm-genia-ebusd');
   }
@@ -9950,6 +9985,54 @@
     check(hfcKindOf('dhw_pump_state') === 'onoff', 'dhw_pump_state is an on/off key');
     card.remove();
 
+    // Boiler on its own loop (boiler_own_loop): own pipes into the buffer, the heat pump's pipes stand while only the boiler runs.
+    const stove = { ...ids, boiler_state: 'binary_sensor.stove' };
+    card = mount({ ...cfg, storage: 'combined', boiler_own_loop: true, entities: stove }, hassOf(st('Room', { 'binary_sensor.stove': 'on', 'sensor.p': '0' }))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(el('p-boiler-vl') && el('p-boiler-rl') && el('boiler').classList.contains('parallel') && !el('f-boiler'), 'boiler_own_loop: the boiler is its own block with its own flow and return, not in series');
+    check(el('f-boiler-vl').classList.contains('on') && el('f-boiler-rl').classList.contains('on'), 'boiler_own_loop: its pipes run with the boiler');
+    check(el('impeller-boiler').classList.contains('on'), 'boiler_own_loop: its pump turns with the boiler');
+    check(!el('cv-boiler') && !el('p-vl-hp') && !el('p-rl-com'), 'boiler_own_loop: no tee, check valve or common pipe with the heat pump');
+    const stoveOff = hassOf(st('Room', { 'binary_sensor.stove': 'off', 'sensor.stove_flow': '70' }));
+    const stoveOn = hassOf(st('Room', { 'binary_sensor.stove': 'on', 'sensor.stove_flow': '70' }));
+    card.setConfig({ ...cfg, storage: 'combined', boiler_own_loop: true, entities: { ...stove, boiler_flow: 'sensor.stove_flow' } });
+    card.hass = stoveOff; await wait(20);
+    const coldVl = el('p-vl').style.getPropertyValue('--pc');
+    card.hass = stoveOn; await wait(20);
+    check(coldVl && el('p-vl').style.getPropertyValue('--pc') === coldVl, 'boiler_own_loop: the heat pump\'s flow keeps the colour of its own temperature while the boiler runs');
+    check(el('t-vl') && el('t-vl').textContent, 'boiler_own_loop: the flow temperature of the heat pump stays on its pipe');
+    for (const id of ['t-vl', 't-rl']) el(id).textContent = '131.7 °F 131.7 °F';
+    card._fitLabels();
+    check(['t-vl', 't-rl'].every((id) => Number(el(id).dataset.fit) === 88 && el(id)._fit?.size), 'boiler_own_loop: wide flow and return labels shrink to the room between the heat pump and the boiler\'s pipe');
+    card.hass = hassOf(st('Room', { 'binary_sensor.stove': 'off' })); await wait(10);
+    check(!el('f-boiler-vl').classList.contains('on'), 'boiler_own_loop: a standing boiler moves no water');
+    check(!el('impeller-boiler').classList.contains('on'), 'boiler_own_loop: the pump of a standing boiler stands');
+    card.remove();
+    card = mount({ ...cfg, boiler_own_loop: true, entities: stove }, hassOf(st('Room', { 'binary_sensor.stove': 'on' }))); await wait(20);
+    check(!card.shadowRoot.getElementById('p-boiler-vl') && card.shadowRoot.getElementById('f-boiler'), 'boiler_own_loop without a buffer: the boiler stays in series');
+    card.remove();
+    // Pump of the fresh-water station (fws_pump_state): drawn only with the key, the station then stands further right.
+    const fwsCfg = { ...cfg, storage: 'combined', dhw_type: 'fresh_water' };
+    card = mount({ ...fwsCfg, entities: ids }, hassOf(st('Room'))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    const stationX = (c) => Math.min(...[...c.shadowRoot.querySelectorAll('rect.fws')].map((r) => r.getBoundingClientRect().left));
+    const plainX = stationX(card);
+    check(!el('impeller-fws'), 'fws_pump_state: without the key no station pump is drawn');
+    card.remove();
+    card = mount({ ...fwsCfg, entities: { ...ids, fws_pump_state: 'binary_sensor.fws_pump' } }, hassOf(st('Room', { 'binary_sensor.fws_pump': 'off' }))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(el('impeller-fws') && !el('impeller-fws').classList.contains('on'), 'fws_pump_state off: the station pump is drawn and stands still');
+    card.hass = hassOf(st('Room', { 'binary_sensor.fws_pump': 'on' })); await wait(10);
+    check(el('impeller-fws').classList.contains('on'), 'fws_pump_state on turns the station pump');
+    check(el('f-fws-a').classList.contains('on') && el('f-fws-b').classList.contains('on'), 'fws_pump_state on: the pipes of the station flow with its pump');
+    const run = (id) => { const p = el(id); return Math.sign(p.getPointAtLength(p.getTotalLength()).x - p.getPointAtLength(0).x); };
+    check(run('f-fws-a') === 1 && run('f-fws-b') === -1, 'fws_pump_state: hot water flows to the station, the return flows back to the storage');
+    check(!el('impeller-dhw'), 'the station pump is not the charging pump');
+    const pr = el('fws-pump').getBoundingClientRect();
+    check(stationX(card) > plainX && pr.right <= stationX(card) + 1, 'the station stands to the right of its pump, which does not overlap it');
+    check(hfcKindOf('fws_pump_state') === 'onoff', 'fws_pump_state is an on/off key');
+    card.remove();
+
     const noHouse = { ...ids, circulation: 'binary_sensor.circ' };
     card = mount({ ...cfg, circulation_pump_name: 'Wilo Yonos PICO', entities: noHouse }, hassOf(st('Room', { 'binary_sensor.circ': 'on' }))); await wait(20);
     el = (id) => card.shadowRoot.getElementById(id);
@@ -13115,6 +13198,42 @@
     }
   }
 
+  // Power sources (PV, battery, grid): name and power value stand above the badge ring and do not overlap the power flow lines (#750).
+  {
+    const cfg = {
+      entities: {
+        mode: 'sensor.m', flow: 'sensor.fl', return: 'sensor.rt',
+        pv: 'sensor.pv', battery: 'sensor.bat', grid: 'sensor.grid',
+      },
+      mode_map: { heating: 'heating', idle: 'idle' },
+    };
+    const h = hassOf(toStates({
+      'sensor.m': 'heating', 'sensor.fl': ['35', '°C'], 'sensor.rt': ['30', '°C'],
+      'sensor.pv': ['2400', 'W'], 'sensor.bat': ['450', 'W'], 'sensor.grid': ['120', 'W'],
+    }));
+    const hit = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+    for (const width of new Array(700, 1100, 390)) {
+      const card = mountPhone(width === 390 ? { ...cfg, narrow_focus: false } : cfg, h);
+      card.style.width = width + 'px';
+      await wait(30);
+      const r = card.shadowRoot;
+      for (const key of ['pv', 'bat', 'grid']) {
+        const ring = r.querySelector(`#src-${key} .src-ring`)?.getBBox();
+        const name = r.getElementById(`t-src-${key}`)?.getBBox();
+        const val = r.getElementById(`t-src-${key}-v`)?.getBBox();
+        const pipe = r.querySelector(`.eline.${key}`)?.getBBox();
+        check(!!ring && !!name && !!val && !!pipe && val.height > 0, `Power source ${key} (${width}px) renders ring, labels and line`);
+        if (ring && name && val && pipe) {
+          check(name.y + name.height <= ring.y && val.y + val.height <= ring.y,
+            `Power source ${key} (${width}px): name (${(name.y + name.height).toFixed(1)}) and value (${(val.y + val.height).toFixed(1)}) end above ring top (${ring.y.toFixed(1)})`);
+          check(!hit(name, pipe) && !hit(val, pipe),
+            `Power source ${key} (${width}px): labels do not overlap the flow line`);
+        }
+      }
+      card.remove();
+    }
+  }
+
   // 89. #173: the primary pump outside the indoor unit. On a Vaillant aroTHERM the hydraulic station holds the diverter valve and the
   // backup heater, but the building circuit pump is in the outdoor unit: with indoor_unit_pump: false (the default of the Vaillant
   // presets) the frame leaves out its lower left, so the pump, its labels and the gauge stand between the heat pump and the frame.
@@ -13168,6 +13287,41 @@
     const hb = phone.shadowRoot.getElementById('heater-inline').getBoundingClientRect(); const vb = phone.shadowRoot.getElementById('t-vl').getBoundingClientRect();
     check(pf.tagName === 'path' && !pf.isPointInFill(pt) && hb.bottom <= vb.top + 1, `#173: on a phone the pump stays outside the frame (${Math.round(hb.bottom)} / ${Math.round(vb.top)})`);
     phone.remove();
+  }
+
+  // #775: power source flows use a single dot per normalized path with staggered animation delays
+  {
+    const cfg = {
+      power_sources: 'manual',
+      entities: {
+        mode: 'sensor.m', flow: 'sensor.fl', return: 'sensor.rt', power: 'sensor.hp',
+        pv: 'sensor.pv', battery: 'sensor.bat', grid: 'sensor.grid',
+      },
+      mode_map: { heating: 'heating', idle: 'idle' },
+    };
+    const h = hassOf(toStates({
+      'sensor.m': 'heating', 'sensor.fl': ['35', '°C'], 'sensor.rt': ['30', '°C'], 'sensor.hp': ['2970', 'W'],
+      'sensor.pv': ['2400', 'W'], 'sensor.bat': ['450', 'W'], 'sensor.grid': ['120', 'W'],
+    }));
+    const card = mount(cfg, h); await wait(20);
+    const sr = card.shadowRoot;
+    const paths = ['pv', 'bat', 'grid'].map((id) => sr.getElementById(`ef-${id}`));
+    check(paths.length === 3 && paths.every((p) => p && p.getAttribute('pathLength') === '100' && p.classList.contains('on')),
+      '#775: active power source flow paths set pathLength="100"');
+    const css = C.styles;
+    check(/\.eflow \{[^}]*stroke-dasharray:\s*0\.1\s+100\b/.test(css) && /@keyframes hfc-edash \{ to \{ stroke-dashoffset: -100\.1; \} \}/.test(css),
+      '#775: .eflow uses a single 0.1-unit dot across the 100-unit path length');
+    check(/\.eflow\.bat\.on \{[^}]*animation-delay:\s*calc\(var\(--hfc-electrical,\s*2\.4s\)\s*\/\s*-3\)/.test(css)
+      && /\.eflow\.grid\.on \{[^}]*animation-delay:\s*calc\(var\(--hfc-electrical,\s*2\.4s\)\s*\*\s*-2\s*\/\s*3\)/.test(css),
+      '#775: battery and grid flow dots are staggered by -1/3 and -2/3 of the electrical cycle');
+    const dash = () => getComputedStyle(paths[0]).strokeDasharray.split(/[ ,]+/).map(parseFloat)[1];
+    card.setConfig({ ...cfg, animations: 'off' }); card.hass = h; await wait(20);
+    paths[0] = sr.getElementById('ef-pv');
+    check(paths[0].classList.contains('on') && dash() < 20, 'animations off: an active power line is dotted along its whole length');
+    card.setConfig({ ...cfg, animations: 'always' }); card.hass = h; await wait(20);
+    paths[0] = sr.getElementById('ef-pv');
+    check(dash() === 100, 'animations always: one travelling dot per power line');
+    card.remove();
   }
 
   log.push(`${checks} checks, ${fails.length} failed`);

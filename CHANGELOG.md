@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0-beta.6 – 2026-12-26
+- Preset `arotherm_ebusd`: heating circuits 2 and 3 with their zones, for installations with several circuits in arotherm-genia-ebusd 1.5.0 or newer (#547). Flow, target, pump, mixer, room temperature, target and humidity come from the integration, and the operating mode of each zone is a quick control. A new card draws the circuits it finds; on an existing card set `hc_count`.
+- Boiler: the new option `boiler_own_loop` draws a second heat generator that is not connected to the heat pump (for example a wood stove) as its own loop into the buffer or combined storage (#770, #772, LangeKlaus).
+- Fresh-water station: the new entity key `fws_pump_state` draws the station's own pump on its flow pipe between the storage (or the hot-water tank) and the heat exchanger. The impeller turns and the pipes of the station flow while the entity is on. Without the key the drawing is unchanged (#770, #771, LangeKlaus).
+- PV, battery and grid: the name and the power value now stand above their badge, so the power flow lines no longer run through them (#750, ViRuSTriNiTy).
+- Animate power source flows (PV, battery, grid) with staggered single traveling dots along solid lines instead of repeated dotted streams, matching Home Assistant's Energy distribution card. Without animation (`animations: off` or reduced motion) an active line is dotted along its whole length (#775, ViRuSTriNiTy).
+- Dutch complete for 0.24.0-beta.5: the energy signature and the building tiles, the "why is something missing" panel, the checks in the editor, state maps, absent pumps, the indoor unit and the series buffer sensors (#773, sebastiaan001).
+
 ## 0.24.0-beta.5 – 2026-12-24
 - COP per month: when `tile_sources` gives the heat as a list of counters but the electricity as fewer, the check in the editor and the diagnostic report say so, since the months then divide the heat of all units by the electricity of some (#427).
 - Indoor unit or hydraulic station: `indoor_unit_pump: false` draws the primary pump between the heat pump and the frame, which then leaves out the pump and its labels. The Vaillant presets start with it, since the hydraulic station of an aroTHERM holds the valve and the backup heater but not the pump (#173, buliwyf42).

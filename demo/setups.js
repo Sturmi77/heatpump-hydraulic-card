@@ -1517,6 +1517,29 @@ setups.push({
   config: { preset: 'hbs_bridge', title: 'Hi-Therma', hc_type: 'underfloor' },
 });
 
+// Pump of the fresh-water station (fws_pump_state): drawn on the flow pipe between the tank and the station (appended, so earlier demos keep their index).
+setups.push({
+  name: 'Combined storage, fresh-water station with pump', sub: 'no preset: layered tank, fresh-water station with its own pump (fws_pump_state)',
+  states: (s) => ({ ...combinedStates(s), 'binary_sensor.cs_fws_pump': s === 'idle' ? 'off' : 'on' }),
+  config: { ...combinedSetup.config, dhw_type: 'fresh_water', hc_type: 'underfloor', entities: { ...combinedSetup.config.entities, fws_pump_state: 'binary_sensor.cs_fws_pump' } },
+});
+const stationTankSetup = setups.find((s) => s.name === 'Fresh-water station on the hot-water tank');
+setups.push({
+  name: 'Fresh-water station on the hot-water tank with pump', sub: 'ViCare, station on the hot-water tank with its own pump (fws_pump_state)',
+  states: (s) => ({ ...stationTankSetup.states(s), 'binary_sensor.fws_pump': s === 'idle' ? 'off' : 'on' }),
+  registry: stationTankSetup.registry,
+  config: { ...stationTankSetup.config, entities: { ...stationTankSetup.config.entities, fws_pump_state: 'binary_sensor.fws_pump' } },
+});
+
+const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];
+
+// A boiler on its own loop into the buffer (boiler_own_loop, e.g. a wood stove): no pipe of the heat pump is touched (appended).
+setups.push({
+  name: 'Combined storage, boiler on its own loop', sub: 'no preset: a wood stove charges the combined storage on its own flow and return (boiler_own_loop)',
+  states: (s) => ({ ...combinedStates(s), 'binary_sensor.cs_stove': s === 'idle' ? 'off' : 'on', 'sensor.cs_stove_flow': ['62.0', '°C'] }),
+  config: { ...combinedSetup.config, boiler_own_loop: true, entities: { ...combinedSetup.config.entities, boiler_state: 'binary_sensor.cs_stove', boiler_flow: 'sensor.cs_stove_flow' } },
+});
+
 // SAPAC heat pump with an i-regul controller through "WattKeeper - i-regul": French entity names from the controller, a buffer, one
 // circuit, electric backup. Entity names as on a real installation (integration 0.1.8), with another serial number. The heating values are
 // close to that installation; the other scenarios and the second tariff (T2) are synthetic.
@@ -1565,5 +1588,3 @@ setups.push({
   registry: regOf(iregulStates, 'iregul'),
   states: iregulStates,
 });
-
-const scenarios = [['heat', 'Heating'], ['dhw', 'Hot water'], ['defrost', 'Defrost'], ['idle', 'Standby + error']];

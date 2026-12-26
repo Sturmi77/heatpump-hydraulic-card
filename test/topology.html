@@ -390,7 +390,7 @@
     if (c.boiler) Object.assign(ent, { boiler_state: 'binary_sensor.t_boiler', boiler_power: 'sensor.t_boiler_power', boiler_flow: 'sensor.t_boiler_flow' });
     if (c.hybrid) {
       config.source_type = 'air';
-      if (c.hybrid === 'parallel') config.boiler_parallel = true; else config.hydraulic_separator = true;
+      if (c.hybrid === 'parallel') config.boiler_parallel = true; else if (c.hybrid.startsWith('own-')) config.boiler_own_loop = true; else config.hydraulic_separator = true;
       if (c.boiler && idx % 2) Object.assign(config, { bivalence_heating: -5, bivalence_dhw: 0, alternative_point: -15 });
     }
     if (idx % 5 === 1) ent.heater = 'sensor.t_heater';
@@ -721,11 +721,13 @@
     // Hybrid generator column (#493): parallel boiler, separator, both × primary pump × hot water × switch points × the generator
     // that runs (heat pump, boiler, both) × focus view. The boiler block and the separator labels must stay clear of the others.
     idx = 0;
-    for (const hybrid of ['parallel', 'separator', 'separator-boiler']) for (const primary of [false, true]) for (const dhw of ['none', 'tank'])
+    for (const hybrid of ['parallel', 'separator', 'separator-boiler', 'own-parallel', 'own-combined']) for (const primary of [false, true]) for (const dhw of ['none', 'tank'])
       for (const points of [false, true]) for (const run of ['hp', 'boiler', 'both']) for (const view of ['wide', 'narrow', 'focus']) {
         if (hybrid === 'separator' && (points || run !== 'hp')) continue;
-        const c = { storage: 'direct', dhw, primary, hcs: 1, boiler: hybrid !== 'separator', hybrid };
+        if (hybrid === 'own-combined' && dhw === 'none') continue;
+        const c = { storage: hybrid.startsWith('own-') ? hybrid.slice(4) : 'direct', dhw: hybrid === 'own-combined' ? 'fws' : dhw, primary, hcs: 1, boiler: hybrid !== 'separator', hybrid };
         const config = installation(c, 0);
+        if (hybrid.startsWith('own-') && dhw !== 'none') Object.assign(config, { dhw_pump: true });
         placed(config, idx);
         const narrow = view !== 'wide';
         if (view === 'focus') config.narrow_focus = true;
