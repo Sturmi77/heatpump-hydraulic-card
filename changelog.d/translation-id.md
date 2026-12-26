@@ -1,0 +1,1 @@
+- Indonesian translation of the card and the editor.
