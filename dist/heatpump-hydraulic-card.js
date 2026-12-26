@@ -8763,6 +8763,7 @@ class HeatpumpFlowCard extends HTMLElement {
           </defs>
 
           ${P.power ? `
+            ${SRC.map(([id, , , d]) => `<path class="eline-base ${id}" d="${d}"/>`).join('')}
             ${SRC.map(([id, , , d]) => `<path class="eline ${id}" id="el-${id}" d="${d}"/>`).join('')}
             ${SRC.map(([id, , , d]) => `<path class="eflow ${id}" id="ef-${id}" d="${d}" pathLength="100"/>`).join('')}
             ${SRC.map(([id, x, label, , key]) => this._source(id, x, label, this._srcEntity(key))).join('')}` : ''}
@@ -14268,9 +14269,10 @@ HeatpumpFlowCard.styles = `
   .pipe.on { stroke: var(--pc, var(--hfc-muted)); }
   .flow { fill: none; stroke: ${hfcVar('flow-dash')}; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 3 17; opacity: 0; pointer-events: none; }
   .flow.on { opacity: 1; animation: hfc-dash 1s linear infinite; }
-  .eline { fill: none; stroke: var(--divider-color, rgba(127,127,127,.35)); stroke-width: 2.5; stroke-linecap: round; opacity: 1; transition: stroke .4s, opacity .4s; }
+  .eline-base { fill: none; stroke: var(--divider-color, rgba(127,127,127,.35)); stroke-width: 2.5; stroke-linecap: round; }
+  .eline { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0; transition: opacity .4s; pointer-events: none; }
+  .eline.pv { stroke: ${hfcVar('pv')}; } .eline.bat { stroke: ${hfcVar('battery')}; } .eline.grid { stroke: ${hfcVar('grid')}; }
   .eline.on { opacity: .55; }
-  .eline.on.pv { stroke: ${hfcVar('pv')}; } .eline.on.bat { stroke: ${hfcVar('battery')}; } .eline.on.grid { stroke: ${hfcVar('grid')}; }
   .eflow { fill: none; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 0.1 100; opacity: 0; pointer-events: none; }
   .eflow.pv { stroke: ${hfcVar('pv')}; } .eflow.bat { stroke: ${hfcVar('battery')}; } .eflow.grid { stroke: ${hfcVar('grid')}; }
   .eflow.on { opacity: 1; animation: hfc-edash var(--hfc-electrical, 2.4s) linear infinite; }

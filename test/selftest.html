@@ -13293,7 +13293,12 @@
     await wait(30);
     const r = card.shadowRoot;
     check(!r.getElementById('el-pv').classList.contains('on') && r.getElementById('el-bat').classList.contains('on') && r.getElementById('el-grid').classList.contains('on'),
-      'Power source lines: inactive PV line has no .on class (muted gray), active battery and grid lines have .on');
+      'Power source lines: inactive PV line has no .on class (hidden), active battery and grid lines have .on');
+    const nodes = [...r.querySelectorAll('.eline-base, .eline')];
+    const lastBase = nodes.map((n) => n.classList.contains('eline-base')).lastIndexOf(true);
+    const firstActive = nodes.findIndex((n) => n.classList.contains('eline'));
+    check(lastBase === 2 && firstActive === 3,
+      'Power source lines: all three active coloured lines come after all three muted gray base lines');
     card.remove();
   }
 
