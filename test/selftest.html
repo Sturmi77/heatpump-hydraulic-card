@@ -13276,6 +13276,32 @@
     card.remove();
   }
 
+  // Power source lines: muted gray when off, active color when on.
+  {
+    const cfg = {
+      entities: {
+        mode: 'sensor.m', flow: 'sensor.fl', return: 'sensor.rt',
+        pv: 'sensor.pv', battery: 'sensor.bat', grid: 'sensor.grid',
+      },
+      mode_map: { heating: 'heating', idle: 'idle' },
+    };
+    const h = hassOf(toStates({
+      'sensor.m': 'heating', 'sensor.fl': ['35', '°C'], 'sensor.rt': ['30', '°C'],
+      'sensor.pv': ['0', 'W'], 'sensor.bat': ['450', 'W'], 'sensor.grid': ['120', 'W'],
+    }));
+    const card = mount(cfg, h);
+    await wait(30);
+    const r = card.shadowRoot;
+    check(!r.getElementById('el-pv').classList.contains('on') && r.getElementById('el-bat').classList.contains('on') && r.getElementById('el-grid').classList.contains('on'),
+      'Power source lines: inactive PV line has no .on class (hidden), active battery and grid lines have .on');
+    const nodes = [...r.querySelectorAll('.eline-base, .eline')];
+    const lastBase = nodes.map((n) => n.classList.contains('eline-base')).lastIndexOf(true);
+    const firstActive = nodes.findIndex((n) => n.classList.contains('eline'));
+    check(lastBase === 2 && firstActive === 3,
+      'Power source lines: all three active coloured lines come after all three muted gray base lines');
+    card.remove();
+  }
+
   log.push(`${checks} checks, ${fails.length} failed`);
   document.getElementById('log').textContent = [...log, ...fails.map((f) => `FAIL ${f}`)].join('\n');
   document.getElementById('result').textContent = fails.length ? 'FAIL' : 'PASS';
