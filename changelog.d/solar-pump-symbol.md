@@ -1,0 +1,1 @@
+- Solar thermal: with `solar_pump` mapped, the solar loop shows a pump on its flow pipe next to the storage. The impeller turns while the pump is on.

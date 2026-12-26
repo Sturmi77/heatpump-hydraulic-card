@@ -5486,6 +5486,8 @@ const HFC_CONTROL_DOMAINS = ['switch', 'input_boolean', 'light', 'fan', 'automat
 const HFC_TANK_HEATERS = ['dhw_heater', 'dhw_heater_top', 'dhw_heater_middle', 'dhw_heater_bottom', 'buffer_heater', 'buffer_heater_top', 'buffer_heater_middle', 'buffer_heater_bottom'];
 // Right-wall port heights are shared by pipe routing, the coil and the heater mounts.
 const HFC_SOLAR_PORTS = { flow: 150, return: 166 };
+// The solar pump sits on the flow (hot) pipe of the loop, right of the storage wall (solar_pump).
+const HFC_SOLAR_PUMP = { x: 666, r: 10 };
 const HFC_STATION_PORTS = { flow: 206, return: 226 };
 // With a pump of its own (fws_pump_state) the station stands further right, so that the pump fits on its flow pipe: the station keeps its
 // right edge and gets narrower, the pump sits 18 units from the wall.
@@ -8616,6 +8618,8 @@ class HeatpumpFlowCard extends HTMLElement {
       combinedSensors: combined ? this._combinedSensors().map(([k]) => k).join() : '',
       pressure: [this._sourceType === 'brine' && this._has('brine_pressure') ? 1 : 0, this._has('hc_pressure') ? 1 : 0, this._has('system_pressure') ? 1 : 0].join(''),
       solar: dhw && !station && (this._has('solar_collector') || this._has('solar_pump')),
+      // Only a pump whose entity exists is drawn: a preset can map the usual id of an installation that has none.
+      ...(this._has('solar_pump') ? { solarPump: true } : {}),
       controls: this._controlList().map((c) => c.entity).join(),
       drawer: this._drawerRows().map(([s, r]) => s + r.map((x) => x[0]).join('.')).join('|'),
       months: !!this._monthIds(),
@@ -12977,7 +12981,14 @@ class HeatpumpFlowCard extends HTMLElement {
           <rect class="collector" x="0" y="-28" width="84" height="26" rx="3"/>
           <path class="collector-cells" d="M21 -28 V-2 M42 -28 V-2 M63 -28 V-2 M0 -15 H84"/></g>
         <text class="small" id="t-sol" x="716" y="94" text-anchor="end"></text>
-      </g>`;
+      </g>${this._parts.solarPump ? this._solarPumpSvg() : ''}`;
+  }
+
+  // The pump of the solar loop; its impeller turns while solar_pump is on.
+  _solarPumpSvg() {
+    const { x, r } = HFC_SOLAR_PUMP; const y = HFC_SOLAR_PORTS.flow;
+    return `<g class="tap" data-entity="${this._esc(this._e.solar_pump)}"><circle class="pump" id="solar-pump" cx="${x}" cy="${y}" r="${r}"/>
+      <g class="impeller" id="impeller-solar" style="transform-origin:${x}px ${y}px"><path d="M${x} ${y - 8} L${x + 4} ${y} L${x - 4} ${y}Z M${x} ${y + 8} L${x - 4} ${y} L${x + 4} ${y}Z" class="imp"/></g></g>`;
   }
 
   // Condenser in the storage (#253): hot gas to the coil in the lower part of the tank and liquid back, at the ports of the block that
@@ -13634,6 +13645,7 @@ class HeatpumpFlowCard extends HTMLElement {
     if (P.dhwPump) this._cls('impeller-dhw', F.dhwPump);
     if (P.boilerOwn) this._cls('impeller-boiler', F.boilerRunning);
     if (P.fwsPump) this._cls('impeller-fws', F.fwsPump);
+    if (P.solar) this._cls('impeller-solar', F.solar);
     if (P.circLine) {
       // Tap water: hot from the top of the tank, a little cooler on its way back.
       const tTap = this._n('dhw_top');

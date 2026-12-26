@@ -9985,6 +9985,26 @@
     check(hfcKindOf('fws_pump_state') === 'onoff', 'fws_pump_state is an on/off key');
     card.remove();
 
+    // Pump of the solar loop (solar_pump): on the flow pipe right of the storage, turning while the pump runs.
+    card = mount({ ...cfg, entities: ids }, hassOf(st('Room'))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(!el('impeller-solar'), 'solar_pump: without the key no solar pump is drawn');
+    card.remove();
+    card = mount({ ...cfg, entities: { ...ids, solar_pump: 'binary_sensor.sol_pump' } }, hassOf(st('Room', { 'binary_sensor.sol_pump': 'off' }))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(el('impeller-solar') && !el('impeller-solar').classList.contains('on'), 'solar_pump off: the solar pump is drawn and stands still');
+    card.hass = hassOf(st('Room', { 'binary_sensor.sol_pump': 'on' })); await wait(10);
+    check(el('impeller-solar').classList.contains('on'), 'solar_pump on turns the solar pump');
+    card.remove();
+    const ghost = { ...cfg, entities: { ...ids, solar_collector: 'sensor.sol_temp', solar_pump: 'binary_sensor.sol_pump' } };
+    card = mount(ghost, hassOf(st('Room', { 'sensor.sol_temp': '40' }))); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(el('solar') && !el('impeller-solar'), 'solar_pump: a mapped entity that does not exist draws no pump');
+    card.hass = hassOf(st('Room', { 'sensor.sol_temp': '40', 'binary_sensor.sol_pump': 'on' })); await wait(20);
+    el = (id) => card.shadowRoot.getElementById(id);
+    check(el('impeller-solar') && el('impeller-solar').classList.contains('on'), 'solar_pump: the pump appears once its entity does');
+    card.remove();
+
     const noHouse = { ...ids, circulation: 'binary_sensor.circ' };
     card = mount({ ...cfg, circulation_pump_name: 'Wilo Yonos PICO', entities: noHouse }, hassOf(st('Room', { 'binary_sensor.circ': 'on' }))); await wait(20);
     el = (id) => card.shadowRoot.getElementById(id);
