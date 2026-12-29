@@ -1,0 +1,1 @@
+- New preset `iregul` for heat pumps with an i-regul controller (SAPAC) through the WattKeeper - i-regul integration ([guide](docs/presets/iregul.md)).
