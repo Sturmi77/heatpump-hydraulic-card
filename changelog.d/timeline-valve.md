@@ -1,1 +1,0 @@
-- Timeline: with an operating mode that has no state for hot water (Open3E, or a `mode` of your own without `dhw` in its `mode_map`), the diverter valve and its `valve_map` now tell hot water from heating. Until now these periods showed as heating, also in the run details, in "Last heating run" and in the standby loss of the hot-water tank (#800, Eiccca).
