@@ -1,0 +1,1 @@
+- House: room names are no longer cut off while there is free space in front of the value. A name may use up to the value of its row, and only a longer one is shrunk or shortened, for further rooms (`rooms`) as for the rooms of the heating circuits.

@@ -6177,7 +6177,7 @@
     const longName = 'Very long upstairs heating circuit name';
     c.setConfig(legacy({ ...cfg, hc2_name: longName })); c.hass = hassOf(toStates(states)); await wait(20); c._a11y(true);
     const clippedName = q(c, 'house-row2').querySelector('.house-row-name');
-    check(/polygon\(.+80px/.test(getComputedStyle(clippedName).clipPath)
+    check(/polygon\(.+140px/.test(getComputedStyle(clippedName).clipPath)
       && (q(c, 'house-row2').getAttribute('aria-label') || '').startsWith(longName),
     'long room names are visually constrained before the temperatures and remain complete for assistive technology');
     c.setConfig(legacy(cfg)); c.hass = hassOf(toStates(states)); await wait(20);
@@ -6190,12 +6190,12 @@
     check(getComputedStyle(q(c, 'svg')).getPropertyValue('--k2').trim() === '1.3'
       && [...c.shadowRoot.querySelectorAll('.house-row text')].every((el) => { const b = el.getBBox(); return b.x >= house.x && b.x + b.width <= house.x + house.width; }),
     'narrow cards keep every room-row label inside the house');
-    // The name column clips at 80 units: a name that does not fit ends in "…", and a circuit without a name keeps its number, so the
+    // The name column clips at 140 units: a name that does not fit ends in "…", and a circuit without a name keeps its number, so the
     // rows can be told apart ("Obieg grzewczy 1" and "Obieg grzewczy 2" both read "Obieg grze" before).
     c.setConfig(legacy({ ...cfg, language: 'pl', hc_name: undefined, hc2_name: undefined, hc3_name: longName })); c.hass = hassOf(toStates(states)); await wait(60);
     const rowNames = [...c.shadowRoot.querySelectorAll('.house-row-name')];
     check(/ 1$/.test(rowNames[0].textContent) && / 2$/.test(rowNames[1].textContent) && rowNames[2].textContent.endsWith('…')
-      && rowNames.every((el) => el.getComputedTextLength() <= 80.5),
+      && rowNames.every((el) => el.getComputedTextLength() <= 140.5),
     `names in the room overview fit their column and keep the number of the circuit (${rowNames.map((el) => `${el.textContent} ${el.getComputedTextLength().toFixed(1)}`).join(' | ')})`);
     c.remove();
 
@@ -10341,6 +10341,25 @@
     ed._changed({ ...ed._form.data, entities: { ...ed._form.data.entities, rooms: [] } });
     check(!('rooms' in out), 'an empty list removes rooms');
     ed.remove();
+  }
+
+  // Room overview: the name column reaches up to the value of its row, for heating circuits and further rooms alike.
+  {
+    const ids = { room_temp: 'sensor.room' };
+    const states = { 'sensor.room': ['21.4', '°C'], 'sensor.stove': ['29.8', '°C'] };
+    const rooms = [{ name: 'Ofen Wohnzimmer', temperature: 'sensor.stove' },
+      { name: 'Very long name of a further room in the attic', temperature: 'sensor.stove' }];
+    const card = mount({ entities: ids, hc_name: 'Ofen Wohnzimmer', rooms }, hassOf(toStates(states)));
+    card.style.display = 'block'; card.style.width = '560px'; await wait(30); card.hass = hassOf(toStates(states)); await wait(20);
+    const rows = [['house-row', 't-house-room'], ['house-xrow1', 't-house-xroom1'], ['house-xrow2', 't-house-xroom2']]
+      .map(([row, value]) => {
+        const name = card.shadowRoot.getElementById(row).querySelector('.house-row-name');
+        return { text: name.textContent, end: name.getBBox().x + name.getComputedTextLength(), value: card.shadowRoot.getElementById(value).getBBox().x };
+      });
+    check(rows[0].text === 'Ofen Wohnzimmer' && rows[1].text === 'Ofen Wohnzimmer' && rows[2].text.endsWith('…')
+      && rows.every((r) => r.end + 2 <= r.value),
+    `room names use the space up to the value and only longer ones are shortened (${rows.map((r) => `${r.text} ${r.end.toFixed(1)}<${r.value.toFixed(1)}`).join(' | ')})`);
+    card.remove();
   }
 
   // 47. Discussion #423: the tray heater line alone was hard to make out on a phone. Its right end carries a small heating element,

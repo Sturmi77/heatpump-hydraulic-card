@@ -11065,7 +11065,7 @@ class HeatpumpFlowCard extends HTMLElement {
     const further = rooms.map((room, x) => {
       const pos = this._hcCount + x + 1; const y = 118 + (pos - 1) * 21.5;
       return `<g class="tap house-row house-xrow${twoLines}${twoLines && pos > 1 ? ` nf-r${pos}` : ''}" id="house-xrow${x + 1}" data-entity="${this._esc(room.temperature || room.humidity)}" data-name="${this._esc(room.name)}">
-        <text class="house-row-name" x="746" y="${y}">${this._esc(room.name)}</text>
+        <text class="house-row-name" x="746" y="${y}" data-fit="clip">${this._esc(room.name)}</text>
         <text class="house-row-value" id="t-house-xroom${x + 1}" x="950" y="${y}" text-anchor="end"></text>
       </g>`;
     }).join('');
@@ -14512,7 +14512,7 @@ HeatpumpFlowCard.styles = `
   .fws-plates { fill: none; stroke: var(--hfc-muted); stroke-width: 2; opacity: .25; }
   .house-temp { font-size: calc(26px * var(--kt, 1)); font-weight: 700; }
   .house-sub { font-size: calc(14px * var(--k2, 1)); }
-  .house-row-name { font-size: calc(12px * var(--k2, 1)); clip-path: polygon(0 0, 80px 0, 80px 100%, 0 100%); }
+  .house-row-name { font-size: calc(12px * var(--k2, 1)); clip-path: polygon(0 0, 140px 0, 140px 100%, 0 100%); }
   .house-row-value { font-size: calc(13px * var(--k2, 1)); font-weight: 600; }
   /* The named target after the room value (#315) is secondary, so it fits the value column in every language. */
   .house-target { font-size: 11px; font-weight: 400; fill: var(--hfc-muted); }
@@ -14966,7 +14966,7 @@ HeatpumpFlowCard.styles = `
     .narrow-focus #t-rl { font-size: 30px; text-anchor: start; transform: translate(57px, 14px); }
     .narrow-focus #t-room-target { font-size: 28px; transform: translateY(6px); }
     .narrow-focus .house-row-value { font-size: 20px; }
-    .narrow-focus .house-row-name { clip-path: polygon(0 0, 72px 0, 72px 100%, 0 100%); }
+    .narrow-focus .house-row-name { clip-path: polygon(0 0, 130px 0, 130px 100%, 0 100%); }
     .narrow-focus .nf-two .house-row-name { font-size: 18px; clip-path: polygon(0 0, 200px 0, 200px 100%, 0 100%); }
     .narrow-focus .nf-two .house-row-value { font-size: 26px; text-anchor: start; transform: translate(-204px, 27px); }
     /* One-line rows have no room for the named target beside the large value; the comfort dot and the label keep it (#315). */
